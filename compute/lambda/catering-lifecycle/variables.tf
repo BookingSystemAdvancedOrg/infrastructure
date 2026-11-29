@@ -88,3 +88,9 @@ variable "location_id_index_name" {
   type        = string
   sensitive   = false
 }
+
+variable "signing_provider_secret_arn" {
+  description = "ARN of the BankID signing provider credentials secret"
+  type        = string
+  sensitive   = false
+}

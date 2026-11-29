@@ -2,7 +2,8 @@
 # the workflow, reached through magic links (no account). Every call is
 # authenticated by recomputing the link HMAC with the link-signing key.
 #
-# Starts the BankID signing session with the signing provider and, for
+# Starts the BankID signing session with the signing provider (the customer
+# may sign first or after the restaurant: both orders are supported) and, for
 # private customers, a Stripe Checkout Session (also after a failed or
 # expired payment - the signature is kept). Hands out presigned GET URLs
 # for the offer and signed agreement, which is why it needs s3:GetObject.
@@ -138,9 +139,14 @@ resource "aws_iam_role_policy" "secrets" {
 }
 
 # Signature evidence (signature, OCSP response, the signed offer PDF and a
-# manifest of hashes) - written once per signed offer version under
-# <tenant>/signed/, each object with its own Object Lock retention
-# (PutObjectRetention: the bucket has no default lock, issue 5 C7).
+# manifest of hashes). Both signing orders are supported:
+#   - restaurant first: the customer's signature makes the contract binding,
+#     so everything is written once per signed offer version under
+#     <tenant>/signed/, each object with its own Object Lock retention
+#     (PutObjectRetention: the bucket has no default lock, issue 5 C7).
+#   - customer first: the customer's evidence is stored unlocked next to the
+#     offer under <tenant>/offers/, tagged retention=offer so an unsigned one
+#     expires; it is locked in signed/ once the restaurant countersigns.
 resource "aws_iam_role_policy" "signature_evidence" {
   name = "store-signature-evidence"
   role = aws_iam_role.this.id
@@ -153,6 +159,12 @@ resource "aws_iam_role_policy" "signature_evidence" {
         Effect   = "Allow"
         Action   = ["s3:PutObject", "s3:PutObjectRetention"]
         Resource = "${var.catering_documents_bucket_arn}/*/signed/*"
+      },
+      {
+        Sid      = "StoreCustomerSignatureEvidence"
+        Effect   = "Allow"
+        Action   = ["s3:PutObject", "s3:PutObjectTagging"]
+        Resource = "${var.catering_documents_bucket_arn}/*/offers/*"
       }
     ]
   })

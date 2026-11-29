@@ -154,6 +154,16 @@ resource "aws_iam_role_policy" "secrets" {
           "secretsmanager:GetSecretValue",
         ]
         Resource = "${var.stripe_secret_arn}"
+      },
+      {
+        # Cancels a stale BankID signing order when an offer expires (either
+        # signing order, customer or restaurant first).
+        Sid    = "ReadSigningProviderSecret"
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+        ]
+        Resource = "${var.signing_provider_secret_arn}"
       }
     ]
   })
