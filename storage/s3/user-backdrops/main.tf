@@ -1,5 +1,5 @@
-# Each signed-in user's background image library (blurred behind the glass
-# UI in Booqy Admin and Booqy Console), up to 20 images per user:
+# Each signed-in user's background image library (shown sharp behind the
+# liquid glass UI in Booqy Admin and Booqy Console), up to 20 images per user:
 #
 #   admin/<tenantId>/<sub>/backdrops/<id>[.thumb.webp]   Booqy Admin (user-backdrop)
 #   console/<sub>/backdrops/<id>[.thumb.webp]            Booqy Console (platform-tenants)

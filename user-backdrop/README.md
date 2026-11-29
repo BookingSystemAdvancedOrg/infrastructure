@@ -1,7 +1,7 @@
 # user-backdrop
 
 Personal background image library per signed-in user in Booqy Admin (shown
-blurred behind the glass UI, follows the user across devices), up to 20.
+sharp behind the liquid glass UI, follows the user across devices), up to 20.
 
 - Application: `functions/user-backdrop` (Pillow makes the thumbnails).
 - Routes (JWT, owners and staff): `GET /me/backdrops`,

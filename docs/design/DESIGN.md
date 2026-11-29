@@ -16,11 +16,11 @@ new code paths listed in OWNERSHIP.md.
 ```tsx
 // main.tsx, once
 import '@booqy/brand/styles.css'
-import { configureTheme, installGlassFilter, installPress } from '@booqy/brand'
+import { configureTheme, installLiquidGlass, installPress } from '@booqy/brand'
 
 configureTheme({ defaultTheme: 'light' }) // admin; console and guest: 'system'
 installPress()        // click sound + squeeze + ripple
-installGlassFilter()  // refraction on Chromium
+installLiquidGlass()  // real glass: lens, RGB fringe, specular rim, no blur
 ```
 
 Each app keeps its own pre-paint boot script (`public/theme.v2.js`) that sets
@@ -89,7 +89,7 @@ with very different colours. Nothing else was changed now.
 
 | Effect | API | Use it for | Duration / easing | Reduced motion |
 |---|---|---|---|---|
-| Glass, refraction | `installGlassFilter()`, `.bq-glass`, `Card surface="glass"` | panels on the room (sidebar, page panel, tiles) | static | same look; `prefers-reduced-transparency` or no backdrop-filter: solid surface |
+| Liquid glass | `installLiquidGlass({ registry })`, `data-glass="panel/bar/pop/control/clear"`, `.bq-glass`, `Card surface="glass"` | panels on the room (sidebar, page panel, tiles): the sharp backdrop bends like a thick convex lens at the rounded bezel, almost undistorted in the middle, with RGB chromatic fringes, a thin specular rim and a soft shadow; never blur (no `backdrop-filter: blur`, no `filter: blur`, no `feGaussianBlur`, a guard test per repo fails on them) | static; the frame governor does no work when idle | same look; `prefers-reduced-transparency`: solid tinted surface; Safari and iPhone: lens over a copy of `--wallpaper`, flat tinted glass over scrolling content |
 | Liquid fill | `pourLiquid(host, canvas)`, `useLiquidFill`, `StatTile` | a key figure arriving; admin's sidebar pour once per login | fill 1500 ms ease-out cubic, stagger 140 ms, settles by spring physics | full at once (`.bq-liquid--full`) |
 | Count-up | `countUp(el, text)`, `<CountUp>` | every figure on first show and on change | 1100 ms easeOutExpo, last frame = exact text | text at once |
 | Skeleton | `<Skeleton><SkelCard/></Skeleton>` | page and card loading where the layout is known | breathe 1.8 s, sheen 2.6 s | still blocks |

@@ -97,7 +97,7 @@ in TS. Durations are inline everywhere. Brand: `--bq-ease-*`, `--bq-duration-*`.
 
 | Effect | Variants (file) | Dup | Brand |
 |---|---|---|---|
-| Glass and refraction (SVG `booqy-glass`) | admin `shared/glassFilter.ts`; console `glassFilter.ts`; site `assets/booqy.js` l. 664; glass CSS in admin `brand.css`, console `styles.css` l. 924+, guest `booqy-look.css`, site `booqy.css` l. 2912+ | x3 JS, x4 CSS | `installGlassFilter`, `.bq-glass`, Card `surface="glass"` |
+| Liquid glass (lens, RGB fringe, specular rim, no blur; replaced the SVG `booqy-glass` noise refraction 2026-11-29) | admin `shared/liquidGlass/`; console `glass/`; guest `shared/glass.ts`; site `assets/liquid-glass.js`; brand `effects/liquidGlass.ts` | x4 JS, x4 CSS | `installLiquidGlass`, `data-glass`, `.bq-glass`, Card `surface="glass"` |
 | Liquid fill (tiles) | admin `shared/motion/liquid.ts`, `useLiquidFill.ts`, `StatTile.tsx`; re-exported by `features/oversikt/liquid.ts` | x1 (+re-export) | `Liquid`, `pourLiquid`, `useLiquidFill`, `StatTile` |
 | Sidebar pour | admin `AdminLayout.tsx` l. 149/189 (`sidebarShouldPour`, `.admin-sidebar-liquid`) on `useLiquidFill` | none | `useLiquidFill` (pour rule stays in admin's `MotionScope`) |
 | Once-per-login gate | admin `shared/motion/MotionScope.tsx` (`claimReveal`, `claimNumberReveal`) | none | app policy, passed as `reveal`/`enabled` |
