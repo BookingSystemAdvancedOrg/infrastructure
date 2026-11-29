@@ -54,6 +54,7 @@ resource "aws_lambda_function" "this" {
       CATERING_REQUEST_HISTORY_TABLE_NAME = var.catering_request_history_table_name
       LOCATION_TABLE_NAME                 = var.location_table_name
       STRIPE_SECRET_ARN                   = var.stripe_secret_arn
+      SIGNING_PROVIDER_SECRET_ARN         = var.signing_provider_secret_arn
       STRIPE_API_VERSION                  = var.stripe_api_version
       SCHEDULE_GROUP_NAME                 = var.schedule_group_name
       SCHEDULER_INVOKE_ROLE_ARN           = var.scheduler_invoke_role_arn

@@ -622,6 +622,7 @@ module "catering_lifecycle_role" {
   catering_request_history_table_arn = module.catering_request_history.table_arn
   location_table_arn                 = module.location.table_arn
   stripe_secret_arn                  = module.platform_secrets.stripe_secret_arn
+  signing_provider_secret_arn        = module.catering_secrets.signing_provider_secret_arn
   schedule_group_name                = module.scheduler_invoke_catering_lifecycle_role.schedule_group_name
   scheduler_invoke_role_arn          = module.scheduler_invoke_catering_lifecycle_role.role_arn
   region                             = var.aws_region
@@ -1838,6 +1839,7 @@ module "catering_lifecycle_fn" {
   catering_request_history_table_name = module.catering_request_history.table_name
   location_table_name                 = module.location.table_name
   stripe_secret_arn                   = module.platform_secrets.stripe_secret_arn
+  signing_provider_secret_arn         = module.catering_secrets.signing_provider_secret_arn
   stripe_api_version                  = var.stripe_api_version
   schedule_group_name                 = module.scheduler_invoke_catering_lifecycle_role.schedule_group_name
   scheduler_invoke_role_arn           = module.scheduler_invoke_catering_lifecycle_role.role_arn

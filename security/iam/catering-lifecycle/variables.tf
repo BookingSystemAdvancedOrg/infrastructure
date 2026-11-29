@@ -63,3 +63,9 @@ variable "scheduled_invocation_dlq_arn" {
   type        = string
   sensitive   = false
 }
+
+variable "signing_provider_secret_arn" {
+  description = "ARN of the BankID signing provider credentials secret (security/secrets/catering)"
+  type        = string
+  sensitive   = false
+}

@@ -229,11 +229,14 @@ resource "aws_iam_role_policy" "dynamodb_catering_menu" {
   })
 }
 
-# Restaurant signing (issue 5, C2): the owner signs each offer version
-# before the customer can. Reads the signing-provider secret, creates and
-# cancels signing orders, and stores the restaurant's signature evidence
-# next to the offer PDF under <tenant>/offers/, unlocked: it is locked in
-# signed/ only once the contract is binding (C7).
+# Restaurant signing (issue 5, C2): the owner signs each offer version,
+# before or after the customer (both orders are supported). Reads the
+# signing-provider secret, creates and cancels signing orders and stores the
+# restaurant's signature evidence:
+#   - restaurant first: unlocked next to the offer PDF under <tenant>/offers/,
+#     locked in signed/ only once the contract is binding (C7).
+#   - customer first: the countersignature makes it binding, so the evidence
+#     is archived under <tenant>/signed/ with its own Object Lock retention.
 resource "aws_iam_role_policy" "signing" {
   name = "catering-restaurant-signing"
   role = aws_iam_role.this.id
@@ -248,12 +251,23 @@ resource "aws_iam_role_policy" "signing" {
         Resource = var.signing_provider_secret_arn
       },
       {
-        # Unlocked until the customer signs (then catering-customer / the webhook copies it
-        # into signed/ with the lock); tagged retention=offer so an unsigned one expires.
+        # Restaurant first: unlocked until the customer signs (then catering-customer / the
+        # webhook copies it into signed/ with the lock); tagged retention=offer so an unsigned
+        # one expires.
         Sid      = "StoreRestaurantSignatureEvidence"
         Effect   = "Allow"
         Action   = ["s3:PutObject", "s3:PutObjectTagging"]
         Resource = "${var.catering_documents_bucket_arn}/*/offers/*"
+      },
+      {
+        # Customer first: the countersignature makes the contract binding.
+        Sid    = "ArchiveSignedAgreement"
+        Effect = "Allow"
+        Action = [
+          "s3:PutObject",
+          "s3:PutObjectRetention", # per-object lock on signed/ (no bucket default, issue 5 C7)
+        ]
+        Resource = "${var.catering_documents_bucket_arn}/*/signed/*"
       }
     ]
   })
