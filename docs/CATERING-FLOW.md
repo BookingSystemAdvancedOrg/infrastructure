@@ -212,7 +212,9 @@ If Scrive gave up retrying, trigger the callback again from Scrive (API
 PDF (`sealedPdfKey`) once it is there, else our locked copy.
 
 Alarms: `catering-signing-unavailable` (Scrive down or credentials refused:
-`SIGNING_UNAVAILABLE` in catering-offer or catering-customer) and
+`SIGNING_UNAVAILABLE` in catering-offer or catering-customer),
+`catering-owner-not-notified` (the notification Lambda reached the owner by
+neither SMS nor e-mail: the metric filter matches the term `CATERING_OWNER_NOT_NOTIFIED` in the log line) and
 `<fn>-errors` for catering-offer, -customer, -document, -lifecycle and
 -stripe-webhook (catering.tf).
 

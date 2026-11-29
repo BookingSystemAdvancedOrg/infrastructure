@@ -153,3 +153,44 @@ resource "aws_cloudwatch_metric_alarm" "catering_signing_webhook_errors" {
     Environment = var.env
   }
 }
+
+# The notification Lambda could not reach the restaurant owner (neither SMS
+# nor e-mail) about a catering request, offer or countersignature, so the
+# request would sit unseen. The Lambda logs a line containing the term
+# CATERING_OWNER_NOT_NOTIFIED (text log format, so a plain term pattern, not a
+# JSON pattern); someone has to contact the restaurant.
+resource "aws_cloudwatch_log_metric_filter" "catering_owner_not_notified" {
+  name           = "${var.env == "prod" ? "" : "${var.env}-"}catering-owner-not-notified"
+  log_group_name = "/aws/lambda/${module.notification_fn.function_name}"
+  pattern        = "CATERING_OWNER_NOT_NOTIFIED"
+
+  metric_transformation {
+    name          = "CateringOwnerNotNotified"
+    namespace     = "Booqy/${var.env}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "catering_owner_not_notified" {
+  alarm_name        = "${var.env == "prod" ? "" : "${var.env}-"}catering-owner-not-notified"
+  alarm_description = "The restaurant owner could not be notified (SMS and e-mail both failed) about a catering request, offer or countersignature. Contact the restaurant: check the notification logs for CATERING_OWNER_NOT_NOTIFIED."
+  namespace         = "Booqy/${var.env}"
+  metric_name       = "CateringOwnerNotNotified"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [module.alerts.topic_arn]
+  ok_actions    = [module.alerts.topic_arn]
+
+  tags = {
+    Environment = var.env
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.catering_owner_not_notified]
+}
