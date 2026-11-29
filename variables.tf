@@ -23,6 +23,12 @@ variable "stripe_secret_key" {
   type        = string
   description = "Secret API key (sk_... or rk_...) of YOUR platform Stripe account - sandbox for dev, live for prod. Restaurants are Connect accounts under it; their keys are never needed. Used by Terraform (webhook endpoints), the onboarding workflow (creating connected accounts) and to seed the platform Stripe secret the Lambdas read."
   sensitive   = true
+  # Dev never touches live Stripe, prod never the sandbox (the Lambdas check
+  # the same at runtime: application shared/stripe_mode.py).
+  validation {
+    condition     = startswith(var.stripe_secret_key, var.env == "prod" ? "sk_live_" : "sk_test_") || startswith(var.stripe_secret_key, var.env == "prod" ? "rk_live_" : "rk_test_")
+    error_message = "stripe_secret_key must be a live key (sk_live_/rk_live_) in prod and a sandbox key (sk_test_/rk_test_) everywhere else."
+  }
 }
 variable "github_org" {
   type        = string
@@ -433,6 +439,10 @@ variable "stripe_publishable_key" {
   description = "Publishable key (pk_test_... in dev, pk_live_... in prod) of the platform Stripe account - not a secret; returned to tenant websites by GET /site-config"
   sensitive   = false
   default     = ""
+  validation {
+    condition     = var.stripe_publishable_key == "" || startswith(var.stripe_publishable_key, var.env == "prod" ? "pk_live_" : "pk_test_")
+    error_message = "stripe_publishable_key must be pk_live_ in prod and pk_test_ everywhere else."
+  }
 }
 
 variable "sms_monthly_spend_limit_usd" {
@@ -500,4 +510,8 @@ variable "dev_twin_stripe_account_id" {
   description = "Dev only: a fully onboarded Stripe TEST-mode connected account (acct_..., an id, not a secret) every twin takes card guarantees and orders with. \"\" = the twin keeps its own, unfinished account"
   type        = string
   default     = ""
+  validation {
+    condition     = var.env != "prod" || var.dev_twin_stripe_account_id == ""
+    error_message = "dev_twin_stripe_account_id is dev only (the shared Stripe sandbox account); prod restaurants onboard their own live account."
+  }
 }

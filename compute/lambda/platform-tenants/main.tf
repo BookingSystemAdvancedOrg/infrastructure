@@ -214,6 +214,34 @@ resource "aws_scheduler_schedule" "domain_health" {
   }
 }
 
+# Dev twins (dev only, booqy-console docs/DEV-TWINS.md): every hour the
+# function seeds each twin that is not set up at the current seed version or
+# not on the shared Stripe TEST-mode account (devtwin.sweep), so older twins
+# get every paid feature on the sandbox with no button press. The existing
+# scheduler role already may invoke this function's alias: no IAM change.
+resource "aws_scheduler_schedule" "dev_twin_sweep" {
+  count = var.environment != "prod" && var.dev_twin_stripe_account_id != "" ? 1 : 0
+
+  name                = "${local.function_name}-dev-twin-sweep"
+  group_name          = "default"
+  schedule_expression = "rate(1 hour)"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_lambda_alias.live.arn
+    role_arn = var.scheduler_invoke_role_arn
+    input    = jsonencode({ twinTask = { sweep = true } })
+
+    retry_policy {
+      maximum_retry_attempts       = 1
+      maximum_event_age_in_seconds = 1800
+    }
+  }
+}
+
 # Invoicing: on the 1st the function builds one Stripe invoice per
 # restaurant for that calendar month, in advance (the monthly price; the
 # first month pro rata from the start day; SMS are included and the Free
