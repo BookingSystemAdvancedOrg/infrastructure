@@ -17,6 +17,11 @@
 # features whatever prod's plan is, so the list also holds catering-settings,
 # catering-discount-tiers, gift-cards, waitlist and events-tickets. Dev email
 # goes to the Mail outbox (dev.tfvars mail_outbox = true; refused in prod).
+# An hourly schedule (compute/lambda/platform-tenants dev_twin_sweep, dev
+# only) re-seeds every twin that is behind the seed version or not on the
+# shared Stripe TEST-mode account, so older twins catch up by themselves.
+# Stripe mode per environment is enforced in variables.tf (live in prod,
+# sandbox elsewhere) and again at runtime in the Lambdas.
 
 locals {
   twin_content_rule = var.env == "prod" && var.site_link_dev_account_id != "" && var.github_app_sites_secret_name != ""
