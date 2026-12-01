@@ -7,6 +7,8 @@ locals {
     { route_key = "POST /locations/{locationId}/events", auth = "jwt" },
     { route_key = "GET /locations/{locationId}/events/{eventId}", auth = "jwt" },
     { route_key = "PUT /locations/{locationId}/events/{eventId}", auth = "jwt" },
+    { route_key = "DELETE /locations/{locationId}/events/{eventId}", auth = "jwt" },
+    { route_key = "POST /locations/{locationId}/events/{eventId}/cancel", auth = "jwt" },
     { route_key = "POST /locations/{locationId}/events/{eventId}/publish", auth = "jwt" },
     { route_key = "PUT /locations/{locationId}/events/{eventId}/ticket-types/{typeId}", auth = "jwt" },
     { route_key = "DELETE /locations/{locationId}/events/{eventId}/ticket-types/{typeId}", auth = "jwt" },

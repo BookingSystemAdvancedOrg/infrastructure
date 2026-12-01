@@ -1635,6 +1635,7 @@ module "notification_fn" {
   catering_requests_table_name         = module.catering_requests.table_name
   reservation_link_key_secret_arn      = module.reservation_secrets.link_signing_key_secret_arn
   mail_outbox_bucket_name              = local.mail_outbox_bucket
+  dev_mail_allowlist                   = local.mail_outbox_enabled ? var.dev_mail_allowlist : ""
   finance_table_name                   = module.finance.table_name
   request_guard_table_name             = module.request_guard.table_name
 }
