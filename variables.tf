@@ -389,6 +389,17 @@ variable "mail_outbox" {
     error_message = "mail_outbox can't be turned on in prod - emails would never reach guests."
   }
 }
+variable "dev_mail_allowlist" {
+  type        = string
+  description = "Dev only: comma-separated email addresses or @domains that still get the real email while mail_outbox holds everything else (testers receiving their own test mails). Empty = nothing is sent. Ignored in prod."
+  sensitive   = false
+  default     = ""
+
+  validation {
+    condition     = var.dev_mail_allowlist == "" || var.env != "prod"
+    error_message = "dev_mail_allowlist can't be used in prod."
+  }
+}
 variable "dlq_replay_interval_minutes" {
   type        = number
   description = "How often dlq-replay drains the dead-letter queues, in minutes - short in dev and prod (prod 15) so failed sends replay within minutes; keep it under 1440 (24h) so stream records can still be re-read"

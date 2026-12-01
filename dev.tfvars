@@ -92,6 +92,10 @@ cognito_invites_via_ses = false
 # (variables.tf validation).
 mail_outbox = true
 
+# Testers' own addresses (or whole @domains, comma-separated) that still get
+# the real email in dev; the outbox keeps a copy. Empty = nobody is mailed.
+# dev_mail_allowlist = "tester@example.se,@example.se"
+
 # Monthly prices (SEK, excluding VAT), invoiced in advance on the 1st
 # through Stripe on the platform account (sandbox mode in dev). Growth = 3 x Starter
 # with 30 % off (3950 x 3 x 0.7). A changed price applies to customers on
