@@ -223,8 +223,8 @@ resource "aws_iam_role_policy" "finance_counters" {
 }
 
 # Dev mail outbox: write-only, and only when the outbox exists
-# (var.mail_outbox, never prod). The ses_send_email policy stays - the
-# Lambda just doesn't call SES while the outbox is on.
+# (var.mail_outbox, never prod). Dev sends through SES and SNS like prod and
+# the outbox keeps a copy.
 resource "aws_iam_role_policy" "mail_outbox" {
   count = var.mail_outbox_enabled ? 1 : 0
   name  = "mail-outbox-write"

@@ -267,6 +267,12 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | GET | `/platform/meta-ads/settings` | JWT (operator) | platform-tenants |
 | PUT | `/platform/meta-ads/settings` | JWT (operator) | platform-tenants |
 | GET | `/tenant/personalliggare/persons` | JWT | personalliggare |
+| PUT | `/tenant/personalliggare/persons/{personId}/code` | JWT | personalliggare |
+| DELETE | `/tenant/personalliggare/persons/{personId}/code` | JWT | personalliggare |
+| POST | `/locations/{locationId}/personalliggare/code/lookup` | JWT | personalliggare |
+| POST | `/locations/{locationId}/personalliggare/code/register` | JWT | personalliggare |
+| PUT | `/locations/{locationId}/personalliggare/me/code` | JWT | personalliggare |
+| DELETE | `/locations/{locationId}/personalliggare/me/code` | JWT | personalliggare |
 | GET | `/tenant/phone-agent` | JWT | phone-agent |
 | PUT | `/tenant/phone-agent/config` | JWT | phone-agent |
 | GET | `/platform/phone-agent/settings` | JWT (operator) | platform-tenants |
