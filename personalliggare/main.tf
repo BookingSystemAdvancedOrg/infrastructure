@@ -30,10 +30,10 @@ locals {
     },
     {
       # Persons, user pointers, the chain HEAD, presence and idempotency
-      # markers; BatchWriteItem only for the tenant.purge hook.
+      # markers; BatchWriteItem only for the tenant.purge hook; ConditionCheckItem for the code transaction (person must be active).
       Sid      = "StateTable"
       Effect   = "Allow"
-      Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchWriteItem"]
+      Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Query", "dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem"]
       Resource = aws_dynamodb_table.state.arn
     },
     {
