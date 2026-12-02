@@ -46,14 +46,13 @@ resource "aws_lambda_function" "this" {
       CUSTOMER_SITE_URL                    = var.customer_site_url # base of the catering magic links in customer emails
       SITE_DOMAIN                          = var.site_domain
       CATERING_LINK_SIGNING_KEY_SECRET_ARN = var.catering_link_signing_key_secret_arn
-      RESERVATION_LINK_KEY_SECRET_ARN      = var.reservation_link_key_secret_arn                     # rebuilds the guest's manage link for emails/SMS
-      RESERVATION_TABLE_NAME               = var.reservation_table_name                              # routes this table's stream records
-      ORDER_TABLE_NAME                     = var.order_table_name                                    # routes this table's stream records
-      CATERING_REQUESTS_TABLE_NAME         = var.catering_requests_table_name                        # routes this table's stream records
-      MAIL_OUTBOX_BUCKET_NAME              = var.mail_outbox_bucket_name                             # dev only: save emails here instead of SES ("" = send)
-      DEV_MAIL_ALLOWLIST                   = var.environment == "prod" ? "" : var.dev_mail_allowlist # dev only: testers' own addresses still get the real email
-      FINANCE_TABLE_NAME                   = var.finance_table_name                                  # counts emails and SMS sent per restaurant and day
-      REQUEST_GUARD_TABLE_NAME             = var.request_guard_table_name                            # sent#<hash> markers: a retried record never sends twice
+      RESERVATION_LINK_KEY_SECRET_ARN      = var.reservation_link_key_secret_arn # rebuilds the guest's manage link for emails/SMS
+      RESERVATION_TABLE_NAME               = var.reservation_table_name          # routes this table's stream records
+      ORDER_TABLE_NAME                     = var.order_table_name                # routes this table's stream records
+      CATERING_REQUESTS_TABLE_NAME         = var.catering_requests_table_name    # routes this table's stream records
+      MAIL_OUTBOX_BUCKET_NAME              = var.mail_outbox_bucket_name         # dev only: best-effort copy of emails and SMS ("" = none)
+      FINANCE_TABLE_NAME                   = var.finance_table_name              # counts emails and SMS sent per restaurant and day
+      REQUEST_GUARD_TABLE_NAME             = var.request_guard_table_name        # sent#<hash> markers: a retried record never sends twice
       # + the consent withdrawal link in booking confirmations (root privacy-consent.tf)
     }, var.privacy_env)
   }

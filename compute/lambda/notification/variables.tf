@@ -88,15 +88,8 @@ variable "catering_requests_table_name" {
   sensitive   = false
 }
 
-variable "dev_mail_allowlist" {
-  description = "Dev only: comma-separated addresses or @domains that still get the real email while the outbox is on (also copied there). Empty = none."
-  type        = string
-  sensitive   = false
-  default     = ""
-}
-
 variable "mail_outbox_bucket_name" {
-  description = "Dev mail outbox bucket - when set, emails are saved there instead of sent through SES. Empty string = send normally (always in prod)."
+  description = "Dev mail outbox bucket - when set, a best-effort copy of every email and SMS is saved there; dev still sends for real except to fiction recipients. Empty string = no copy (always in prod)."
   type        = string
   sensitive   = false
   default     = ""

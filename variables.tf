@@ -380,24 +380,13 @@ variable "cognito_invites_via_ses" {
 }
 variable "mail_outbox" {
   type        = bool
-  description = "Dev only: save every platform email to a private S3 outbox (read in Booqy Console, \"Mail outbox\") instead of sending it through SES - for while the sending domain isn't verified. Must stay false in prod."
+  description = "Dev only: keep a best-effort copy of every platform email and SMS in a private S3 outbox (read in Booqy Console, \"Mail outbox\"). Dev still sends for real through SES and SNS to everyone except fiction recipients (fake addresses and numbers of dev twins). Must stay false in prod."
   sensitive   = false
   default     = false
 
   validation {
     condition     = !var.mail_outbox || var.env != "prod"
-    error_message = "mail_outbox can't be turned on in prod - emails would never reach guests."
-  }
-}
-variable "dev_mail_allowlist" {
-  type        = string
-  description = "Dev only: comma-separated email addresses or @domains that still get the real email while mail_outbox holds everything else (testers receiving their own test mails). Empty = nothing is sent. Ignored in prod."
-  sensitive   = false
-  default     = ""
-
-  validation {
-    condition     = var.dev_mail_allowlist == "" || var.env != "prod"
-    error_message = "dev_mail_allowlist can't be used in prod."
+    error_message = "mail_outbox can't be turned on in prod - prod keeps no outbox copies of guest mail."
   }
 }
 variable "dlq_replay_interval_minutes" {

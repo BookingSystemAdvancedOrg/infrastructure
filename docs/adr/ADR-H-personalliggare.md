@@ -252,6 +252,41 @@ booqy-website sources for "uppfyller", "godkänd", "certifierad" near
 - **A shared tablet kiosk with PIN** instead of own logins: needs a new
   device auth model. Deferred; owner can record for anyone in v1.
 
+## Amendment: code check-in on a shared device (proposed, needs owner and legal sign-off)
+
+Status: PROPOSED. Not in force until the owner signs it and the legal review
+of the personalliggare covers it. The feature stays "under granskning".
+
+What changes. Decision 4 says staff register only themselves and the owner
+anyone (H2/H3, 403 `owner_only`). H2/H3 are NOT changed. A separate pair of
+routes (C1 lookup, C2 register, CONTRACTS 6.H) lets whoever holds a personal
+six-digit code check in or out on a device where ANOTHER staff user is signed
+in. The signed-in user is only the device: the ledger row names the person,
+the method (`method: "code"`) and the device user (`deviceUserId`).
+
+Same legal record. The row is the same append-only, hash-chained record as a
+normal check-in: name, personal identity number snapshot, employer, premises
+and a server `recordedAt`; corrections stay immutable and owner only; the
+Skatteverket view and the JSON export show the method.
+
+Safeguards. The code is per person, unique in the tenant, never derived from
+the identity number, stored only as HMAC-SHA256 with a Secrets Manager pepper;
+the name is shown before the user confirms; 5 wrong codes in 10 minutes lock
+the user, the IP (5) and the location (30) for 5 minutes; lookups answer
+identically for unknown and unassigned codes; setting a code is owner only or
+the person themselves after a recent sign-in; deactivating a person deletes
+the code; every set, rotate and removal is audited without the code.
+
+Open for legal. (1) Whether a knowledge factor on a shared device satisfies the
+register's identity and reliability requirements (no statute or repo rule found
+that requires the person to identify with the personnummer or BankID at each
+registration, but this was not verified with the Tax Agency). (2) Whether the
+risk that a colleague uses someone else's code (buddy punching) is acceptable;
+mitigations are the name shown before confirming and the recorded device user
+and method. Residual technical risk: 10^6 codes, so if the state table AND the
+pepper leak, every code falls; the online lockout and per-tenant keying are the
+mitigation. Rotating the pepper invalidates every code.
+
 ## Open questions
 
 1. Retention period and TTL-vs-Deny behaviour (see Decision 7).

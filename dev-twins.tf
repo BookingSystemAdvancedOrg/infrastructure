@@ -16,7 +16,8 @@
 # (security/iam/platform-tenants). Since 2026-11-24 every twin gets all guest
 # features whatever prod's plan is, so the list also holds catering-settings,
 # catering-discount-tiers, gift-cards, waitlist and events-tickets. Dev email
-# goes to the Mail outbox (dev.tfvars mail_outbox = true; refused in prod).
+# and SMS are sent for real except to fiction recipients; the Mail outbox keeps
+# a copy (dev.tfvars mail_outbox = true; refused in prod).
 # An hourly schedule (compute/lambda/platform-tenants dev_twin_sweep, dev
 # only) re-seeds every twin that is behind the seed version or not on the
 # shared Stripe TEST-mode account, so older twins catch up by themselves.

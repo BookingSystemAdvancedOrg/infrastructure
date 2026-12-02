@@ -66,9 +66,10 @@ BooqyCustomers/site-template `docs/DATA-RULES.md`). Nothing in prod changes:
   dev.
 - `dev.tfvars`: `dev_twin_owner_email` (`aws+{slug}@ithjalparna.se`),
   `dev_twin_stripe_account_id` (the shared Stripe TEST connected account) and
-  `mail_outbox = true`, so every email from notification, marketing,
-  google-business and Booqy Console goes to Booqy Console, Mail outbox,
-  instead of SES (`variables.tf` refuses it in prod). Cognito invitations,
+  `mail_outbox = true`, so Booqy Console, Mail outbox, keeps a copy of every
+  email and SMS from notification, marketing, google-business and Booqy
+  Console (dev sends for real except to fiction recipients; marketing stays
+  outbox only; `variables.tf` refuses it in prod). Cognito invitations,
   password resets and verification codes still go out through Cognito's own
   sender (`cognito_invites_via_ses = false`), which reaches any real inbox,
   and so does the booqy.se demo form (demo-request, to Booqy's own address):

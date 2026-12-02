@@ -45,6 +45,14 @@ locals {
       Resource = [aws_dynamodb_table.ledger.arn, "${aws_dynamodb_table.ledger.arn}/index/byDay"]
     },
     {
+      # The HMAC pepper of the personal codes and the 60 second code tickets
+      # (own secret, below). Read only.
+      Sid      = "CodePepper"
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue"]
+      Resource = module.pepper.secret_arn
+    },
+    {
       Sid       = "PublishLedgerEvents"
       Effect    = "Allow"
       Action    = ["events:PutEvents"]
@@ -52,6 +60,16 @@ locals {
       Condition = { StringEquals = { "events:source" = "booqy.personalliggare" } }
     },
   ]
+}
+
+# --- the personal code pepper (generated once by Terraform) ------------------------------------
+
+# Own child module: the pepper uses an ephemeral resource (never in state),
+# which `terraform test` cannot mock, so the tests override this module.
+module "pepper" {
+  source      = "./pepper"
+  environment = var.environment
+  prefix      = local.prefix
 }
 
 # --- tables ------------------------------------------------------------------------------
@@ -259,6 +277,8 @@ resource "aws_lambda_function" "fn" {
       LOCATION_ID_INDEX_NAME = var.location_id_index_name
       USER_TABLE_NAME        = var.user_table_name
       EVENT_BUS_NAME         = var.event_bus_name
+
+      PERSONALLIGGARE_PEPPER_SECRET_ARN = module.pepper.secret_arn
     }
   }
 
