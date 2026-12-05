@@ -35,7 +35,13 @@ variable "published_layout_snapshot_table_arn" {
 }
 
 variable "reservation_table_arn" {
-  description = "ARN of the reservation DynamoDB table (read only, base table)"
+  description = "ARN of the reservation DynamoDB table (read and UpdateItem, base table)"
+  type        = string
+  sensitive   = false
+}
+
+variable "slot_occupancy_table_arn" {
+  description = "ARN of the slot occupancy DynamoDB table (table holds released when a guest has left)"
   type        = string
   sensitive   = false
 }

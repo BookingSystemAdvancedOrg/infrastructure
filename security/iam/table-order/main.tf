@@ -76,11 +76,28 @@ resource "aws_iam_role_policy" "dynamodb" {
         Resource = var.published_layout_snapshot_table_arn
       },
       {
-        # Today's bookings, to show which guest sits at a table.
-        Sid      = "ReadReservations"
+        # Today's bookings, to show which guest sits at a table, and marking
+        # a booking as left when its order is paid (UpdateItem, no create or
+        # delete).
+        Sid      = "BookingsAtTables"
         Effect   = "Allow"
-        Action   = ["dynamodb:Query", "dynamodb:GetItem"]
+        Action   = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:UpdateItem"]
         Resource = var.reservation_table_arn
+      },
+      {
+        # Paid and gone: delete the booking's table holds and bump the lock
+        # counters so the table can be booked again; the undo puts them back.
+        Sid    = "ReleaseTableHolds"
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:BatchGetItem",
+          "dynamodb:Query",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+        ]
+        Resource = var.slot_occupancy_table_arn
       },
     ]
   })
