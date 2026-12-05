@@ -336,6 +336,7 @@ module "table_order_role" {
   print_table_arn                     = module.print.table_arn
   published_layout_snapshot_table_arn = module.published_layout_snapshot.table_arn
   reservation_table_arn               = module.reservation.table_arn
+  slot_occupancy_table_arn            = module.slot_occupancy.table_arn
 }
 module "manage_user_role" {
   source         = "./security/iam/manage-user"
@@ -1558,6 +1559,7 @@ module "table_order_fn" {
   print_table_name                     = module.print.table_name
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
   reservation_table_name               = module.reservation.table_name
+  slot_occupancy_table_name            = module.slot_occupancy.table_name
   tenant_table_name                    = module.tenant.table_name
   location_table_name                  = module.location.table_name
   location_id_index_name               = module.location.location_id_index_name

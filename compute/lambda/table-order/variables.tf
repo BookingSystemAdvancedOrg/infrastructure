@@ -69,3 +69,9 @@ variable "user_table_name" {
   type        = string
   sensitive   = false
 }
+
+variable "slot_occupancy_table_name" {
+  description = "Name of the slot occupancy DynamoDB table, passed as an environment variable"
+  type        = string
+  sensitive   = false
+}
