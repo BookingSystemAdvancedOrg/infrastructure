@@ -190,6 +190,16 @@ resource "aws_cognito_user_group" "owner_user" {
   description  = "Restaurant owner - every location of their own tenant, nothing outside it"
 }
 
+# Booqy support access (application/docs/SUPER-ACCESS.md): single-use
+# accounts Booqy Console creates for a granted operator. Never combined with
+# another group; the application refuses it on every route that does not opt
+# in, and money is always denied.
+resource "aws_cognito_user_group" "super_user" {
+  name         = "super_user"
+  user_pool_id = aws_cognito_user_pool.this.id
+  description  = "Booqy support access to one restaurant: no payments or money, time-boxed, logged"
+}
+
 # Cognito invokes the trigger on every sign-in and token refresh.
 resource "aws_lambda_permission" "pre_token_generation" {
   statement_id  = "AllowCognitoInvoke"

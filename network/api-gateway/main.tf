@@ -1708,6 +1708,12 @@ locals {
     "POST /platform/me/avatar/upload",
     "POST /platform/me/avatar/complete",
     "DELETE /platform/me/avatar",
+    # Booqy support access to a restaurant's admin (SUPER-ACCESS.md)
+    "GET /platform/tenants/{tenantId}/booqy-access",
+    "POST /platform/tenants/{tenantId}/booqy-access/grants",
+    "DELETE /platform/tenants/{tenantId}/booqy-access/grants/{operator}",
+    "POST /platform/tenants/{tenantId}/booqy-access/sessions",
+    "DELETE /platform/tenants/{tenantId}/booqy-access/sessions/{sessionId}",
   ]
 }
 
@@ -1757,6 +1763,8 @@ locals {
     "GET /tenant",
     "PATCH /tenant",
     "POST /tenant/stripe/account-link",
+    # Booqy support access: who is added, open sessions and what they did
+    "GET /tenant/booqy-access",
   ]
 }
 

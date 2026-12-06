@@ -6,7 +6,10 @@ Puts the caller's tenant and role into BOTH the ID token and the access token:
                 AdminCreateUser (onboarding workflow / manage-user) and not
                 writable by the app client, so a user can never move
                 themselves to another tenant
-    role      - owner_user | staff_user, from the user's Cognito groups
+    role      - super_user | owner_user | staff_user, from the user's Cognito
+                groups. super_user is Booqy support access (booqy-console
+                creates single-use accounts) and is checked first: it is the
+                restricted role, so extra group membership never upgrades it
 
 API Gateway's JWT authorizer validates the token; every Lambda then reads
 tenant_id from the claims (never from the request body, path or a header)
@@ -22,8 +25,9 @@ generation), not through the backend image pipeline: a placeholder image in
 this trigger would break every login.
 """
 
-# Highest privilege first - a user in both groups is treated as an owner.
-ROLE_PRECEDENCE = ("owner_user", "staff_user")
+# super_user first: it never has money access, so it wins over any other
+# group. Then highest privilege first - owner before staff.
+ROLE_PRECEDENCE = ("super_user", "owner_user", "staff_user")
 
 
 class AccountNotProvisioned(Exception):

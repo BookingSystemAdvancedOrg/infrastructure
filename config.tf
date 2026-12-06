@@ -127,6 +127,41 @@ module "tenant" {
   plan_price_ids   = module.billing_catalog.price_ids
   plan_product_ids = module.billing_catalog.product_ids
 }
+# Booqy support access: every request a super user makes in a restaurant's admin
+module "access_log" {
+  source            = "./storage/dynamodb/access-log"
+  environment       = var.env
+  tenant_table_name = module.tenant.table_name
+}
+# Who may use it. Writers: the Lambdas behind the restaurant admin's routes
+# (application shared/super_access.py records a super user's request before
+# handling it, allowed or refused, and refuses when it can't): PutItem only.
+# Readers: the owner's view (tenant-account) and Booqy Console: Query only.
+module "access_log_policy" {
+  source               = "./security/iam/access-log"
+  environment          = var.env
+  access_log_table_arn = module.access_log.table_arn
+  reader_role_names = {
+    tenant_account   = module.tenant_account_role.role_name
+    platform_tenants = module.platform_tenants_role.role_name
+  }
+  writer_role_names = merge(
+    { for name in local.support_log_writers : name => local.tenant_aware_role_names[name] },
+    { guest_privacy = module.guest_privacy_role.role_name },
+  )
+}
+locals {
+  support_log_writers = [
+    "accounting", "activate_layout_version", "block_table", "catering_discount_tiers", "catering_offer",
+    "catering_requests", "catering_settings", "create_location", "create_pending_reservation",
+    "events_tickets", "get_location", "get_menu", "get_reservation", "gift_cards", "google_business",
+    "guest_crm", "help_assistant", "insights", "list_layout_version", "manage_layout_element",
+    "manage_menu", "manage_order", "manage_user", "mark_arrived", "marketing", "meta_ads",
+    "personalliggare", "phone_agent", "pre_signed_url", "print_jobs", "publish_layout", "site_builder",
+    "social_posting", "support_reports", "table_order", "tenant_account", "tenant_setup",
+    "user_backdrop", "waitlist",
+  ]
+}
 # Per-customer per-day figures (usage, allocated AWS cost, revenue) and the
 # invoice ledger behind Booqy Console's Finance page. Not purged.
 module "finance" {
