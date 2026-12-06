@@ -1685,6 +1685,16 @@ locals {
     "POST /platform/tenants/{tenantId}/billing/credit-notes",
     "GET /platform/finance/invoices",
     "POST /platform/finance/invoicing",
+    # AWS costs page: the monthly cost report (pop-up, SIE / PDF / CSV) and
+    # its automatic upload to the company's Google Drive
+    "GET /platform/cost-report",
+    "POST /platform/cost-report/seen",
+    "GET /platform/cost-report/file",
+    "GET /platform/cost-report/drive",
+    "POST /platform/cost-report/drive/connect",
+    "POST /platform/cost-report/drive/callback",
+    "POST /platform/cost-report/drive/disconnect",
+    "POST /platform/cost-report/drive/upload",
     # Website page: booqy.se's cookieless statistics (site-analytics/)
     "GET /platform/website",
     # The signed-in operator's background image library (user-backdrops)

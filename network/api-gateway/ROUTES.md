@@ -195,6 +195,14 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | POST | `/platform/tenants/{tenantId}/billing/credit-notes` | JWT (operator) | platform-tenants |
 | GET | `/platform/finance/invoices` | JWT (operator) | platform-tenants |
 | POST | `/platform/finance/invoicing` | JWT (operator) | platform-tenants |
+| GET | `/platform/cost-report` | JWT (operator) | platform-tenants |
+| POST | `/platform/cost-report/seen` | JWT (operator) | platform-tenants |
+| GET | `/platform/cost-report/file` | JWT (operator) | platform-tenants |
+| GET | `/platform/cost-report/drive` | JWT (operator) | platform-tenants |
+| POST | `/platform/cost-report/drive/connect` | JWT (operator) | platform-tenants |
+| POST | `/platform/cost-report/drive/callback` | JWT (operator) | platform-tenants |
+| POST | `/platform/cost-report/drive/disconnect` | JWT (operator) | platform-tenants |
+| POST | `/platform/cost-report/drive/upload` | JWT (operator) | platform-tenants |
 | GET | `/platform/website` | JWT (operator) | platform-tenants |
 | GET | `/platform/me/backdrops` | JWT (operator) | platform-tenants |
 | POST | `/platform/me/backdrops/upload` | JWT (operator) | platform-tenants |

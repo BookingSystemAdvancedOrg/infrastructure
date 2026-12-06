@@ -131,6 +131,7 @@ the price: no SMS revenue).
 | finance-rollup | `compute/lambda/finance-rollup`, role `security/iam/finance-rollup`, code `application/functions/finance-rollup` | `finance_rollup_schedule` (04:30 UTC). Also `{"from","to"}` from Booqy Console's **Rebuild** (max 92 days, yesterday at the latest) and self-continuation near its timeout |
 | invoicing | platform-tenants `{"financeTask": "invoice"}`, same role | `billing_invoicing_schedule` (daily 05:30 UTC): on the 1st one invoice per customer for that month in advance, on a start day the rest of the month (pro rata; nothing for Free), card charges, the closing invoice of the switch from arrears. Also by hand: **Run invoicing** on the Payments view (`POST /platform/finance/invoicing`, `dryRun` for the preview) and **Invoice now** on a customer's Billing tab (`POST .../billing/invoice`) |
 | dunning | platform-tenants `{"financeTask": "dunning"}`, role `security/iam/scheduler-invoke-platform-tenants` | `billing_dunning_schedule` (05:00 UTC): reminders to the restaurant and the operators, the daily overdue summary, fees, interest, the billing customer's details, try-out conversion after `billing_trial_months`, offboarding of ended agreements once their final invoice exists |
+| cost report upload | platform-tenants `{"financeTask": "costReportUpload"}`, same role | daily, Europe/Stockholm: 07:15 prod, 07:45 dev (after finance-rollup): uploads last month's AWS cost report PDF to Google Drive when there is a new state, and catches up a missed month |
 | webhook | platform-stripe-webhook `/billing` | on every Stripe event |
 | Stripe import | Booqy Console, Finance page, **Import from Stripe** (`POST /platform/finance/stripe-sync`) | by hand: re-reads every customer's invoices (missed webhooks) |
 
@@ -150,7 +151,9 @@ Finance page.
   (new): EventBridge Scheduler roles for the schedules (the invoicing
   schedule reuses the platform-tenants one).
 - `platform-tenants`: finance table read/write, `lambda:InvokeFunction` on
-  finance-rollup (Rebuild), `sns:Publish` on the alert topic (dunning).
+  finance-rollup (Rebuild), `sns:Publish` on the alert topic (dunning),
+  `secretsmanager:GetSecretValue` / `PutSecretValue` on the
+  `google-drive/cost-report` secret only.
 - `platform-stripe-webhook`: finance table GetItem/PutItem/UpdateItem.
 - `notification`, `marketing-send`: `dynamodb:UpdateItem` on the finance
   table (counters).
@@ -191,6 +194,17 @@ Stripe Dashboard, once per mode (sandbox and live):
 
 AWS, once per account: open **Cost Explorer** in the console to enable it
 (the API answers after about 24 hours).
+
+Google Drive (AWS cost report), once: in a Google Cloud project enable the
+**Google Drive API**, set up the consent screen with the one scope
+`https://www.googleapis.com/auth/drive.file` (publish it: refresh tokens of
+an app in "Testing" expire after 7 days) and create **one** OAuth client of
+type Web application with the redirect URIs
+`https://admin.booqy.se/costs` and `https://admin.dev.booqy.se/costs`. Put
+`{"client_id": "...", "client_secret": "..."}` in Secrets Manager, secret
+`google-drive/cost-report` (prod) and `dev-google-drive/cost-report` (dev),
+the same client in both. Then press **Connect Google Drive** on the AWS
+costs page of each console. Until then the page says it is not set up.
 
 tfvars, per environment: `plans.<id>.price_sek` (the placeholders in
 dev.tfvars / prod.tfvars), and if wanted

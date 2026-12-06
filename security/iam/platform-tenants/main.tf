@@ -250,6 +250,30 @@ resource "aws_iam_role_policy" "stripe_secret" {
   })
 }
 
+# AWS cost report to Google Drive: the OAuth client (set by hand) is read, and
+# the refresh token is written back on Connect and removed on Disconnect. This
+# one secret only. The report itself needs nothing new: the finance table,
+# the tenant table and the alert topic are already granted above and below.
+resource "aws_iam_role_policy" "cost_report_drive" {
+  name = "cost-report-drive-secret"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "CostReportDriveSecret"
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:PutSecretValue",
+        ]
+        Resource = var.cost_report_drive_secret_arn
+      }
+    ]
+  })
+}
+
 # Dev mail outbox (Booqy Console "Mail outbox"): list and read outbox/* for
 # GET /platform/outbox, and PutObject on outbox/* for the mail the console
 # itself sends there (booqy-console api mail.py, news). Only when the outbox
