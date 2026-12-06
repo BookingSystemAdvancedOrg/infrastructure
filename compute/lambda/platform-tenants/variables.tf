@@ -193,6 +193,11 @@ variable "finance_rollup_alias_arn" {
   type        = string
 }
 
+variable "cost_report_drive_secret_arn" {
+  description = "ARN of the Google Drive OAuth secret of the AWS cost report, passed as an environment variable (an empty secret = not set up)"
+  type        = string
+}
+
 variable "alert_topic_arn" {
   description = "Operator alert topic the invoicing and dunning tasks report to (environment variable) and the errors alarm notifies"
   type        = string

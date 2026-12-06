@@ -747,6 +747,7 @@ module "platform_tenants_role" {
   domain_detach_state_machine_arn    = module.tenant_workflows.domain_detach_state_machine_arn
   offboarding_state_machine_arn      = module.tenant_workflows.offboarding_state_machine_arn
   stripe_secret_arn                  = module.platform_secrets.stripe_secret_arn
+  cost_report_drive_secret_arn       = module.platform_secrets.cost_report_drive_secret_arn
   region                             = var.aws_region
   operator_user_pool_arn             = module.cognito_platform.user_pool_arn
   domains_enabled                    = local.tenant_sites_enabled
@@ -1940,6 +1941,7 @@ module "platform_tenants_fn" {
   user_backdrops_table_name          = module.user_backdrops_table.table_name
   finance_table_name                 = module.finance.table_name
   finance_rollup_alias_arn           = module.finance_rollup_fn.alias_arn
+  cost_report_drive_secret_arn       = module.platform_secrets.cost_report_drive_secret_arn
   print_table_name                   = module.print.table_name
   print_server_url                   = "${module.api_gateway.api_base_url}/print/cloudprnt"
   site_repo_function_arn             = module.sites.alias_arn

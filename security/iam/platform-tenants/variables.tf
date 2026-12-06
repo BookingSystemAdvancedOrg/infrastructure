@@ -58,6 +58,12 @@ variable "stripe_secret_arn" {
   sensitive   = false
 }
 
+variable "cost_report_drive_secret_arn" {
+  description = "ARN of the Google Drive OAuth secret of the AWS cost report (security/secrets/platform)"
+  type        = string
+  sensitive   = false
+}
+
 variable "region" {
   description = "AWS region this Lambda's log group lives in"
   type        = string

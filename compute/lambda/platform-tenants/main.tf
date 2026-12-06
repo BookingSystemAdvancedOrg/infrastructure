@@ -92,6 +92,9 @@ resource "aws_lambda_function" "this" {
       # Finance: subscriptions (Stripe Billing), the Finance page, dunning
       FINANCE_TABLE_NAME          = var.finance_table_name
       FINANCE_ROLLUP_FUNCTION_ARN = var.finance_rollup_alias_arn
+      # AWS cost report to Google Drive: the OAuth secret (the redirect URI is
+      # PLATFORM_ADMIN_APP_URL above + "/costs")
+      COST_REPORT_DRIVE_SECRET_ARN = var.cost_report_drive_secret_arn
       # Locations tab: each location's printers (status, add, rename, test
       # print, remove) and the CloudPRNT server URL a new printer is given
       PRINT_TABLE_NAME = var.print_table_name
@@ -273,13 +276,42 @@ resource "aws_scheduler_schedule" "invoicing" {
   }
 }
 
+# AWS cost report to Google Drive: daily, the function uploads last month's
+# report PDF when there is a state (preliminary, then ready) it has not
+# uploaded yet, and catches up a missed month; most days it does nothing.
+# Swedish time, after finance-rollup (04:30 UTC, at most 15 minutes, so done
+# by 06:45 in summer). Dev runs half an hour after prod: both upload into the
+# same Drive folders and must never create one at the same time. The existing
+# scheduler role already may invoke this function's alias: no IAM change.
+resource "aws_scheduler_schedule" "cost_report_upload" {
+  name                         = "${local.function_name}-cost-report-upload"
+  group_name                   = "default"
+  schedule_expression          = var.environment == "prod" ? "cron(15 7 * * ? *)" : "cron(45 7 * * ? *)"
+  schedule_expression_timezone = "Europe/Stockholm"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = aws_lambda_alias.live.arn
+    role_arn = var.scheduler_invoke_role_arn
+    input    = jsonencode({ financeTask = "costReportUpload" })
+
+    retry_policy {
+      maximum_retry_attempts       = 2
+      maximum_event_age_in_seconds = 3600
+    }
+  }
+}
+
 # Any failed invocation (an exception or a timeout) of the scheduled tasks
 # above: the invoicing and dunning runs email their own summary when they
 # finish, so this catches the runs that never got that far. API requests
 # answer errors themselves and do not count here.
 resource "aws_cloudwatch_metric_alarm" "errors" {
   alarm_name          = "${local.function_name}-errors"
-  alarm_description   = "platform-tenants failed (invoicing, dunning or an API request crashed or timed out). Check its logs; a missed invoicing run is caught up by the next daily run or Run invoicing in Booqy Console."
+  alarm_description   = "platform-tenants failed (invoicing, dunning, the cost report upload or an API request crashed or timed out). Check its logs; a missed invoicing run is caught up by the next daily run or Run invoicing in Booqy Console, a missed upload by the next daily run or Send now."
   namespace           = "AWS/Lambda"
   metric_name         = "Errors"
   dimensions          = { FunctionName = aws_lambda_function.this.function_name }

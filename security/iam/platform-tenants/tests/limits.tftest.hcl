@@ -33,6 +33,7 @@ variables {
   offboarding_state_machine_arn      = "arn:aws:states:eu-north-1:123456789012:stateMachine:dev-tenant-offboarding"
   domain_provision_state_machine_arn = "arn:aws:states:eu-north-1:123456789012:stateMachine:dev-tenant-domain-provision"
   stripe_secret_arn                  = "arn:aws:secretsmanager:eu-north-1:123456789012:secret:dev-stripe/api-key-AbC123"
+  cost_report_drive_secret_arn       = "arn:aws:secretsmanager:eu-north-1:123456789012:secret:dev-google-drive/cost-report-AbC123"
   domains_enabled                    = true
   domain_documents_bucket_arn        = "arn:aws:s3:::dev-domain-documents-123456789012"
   user_backdrops_bucket_arn          = "arn:aws:s3:::dev-user-backdrops-123456789012"
@@ -74,11 +75,17 @@ run "dev_inline_policies_fit_the_role_limit" {
         aws_iam_role_policy.ses, aws_iam_role_policy.self_invoke,
         aws_iam_role_policy.finance, aws_iam_role_policy.site_repo,
         aws_iam_role_policy.print_table, aws_iam_role_policy.users_tab,
+        aws_iam_role_policy.cost_report_drive,
       ],
       aws_iam_role_policy.mail_outbox,
       aws_iam_role_policy.domains,
     ) : length(p.policy)]) < 9500
     error_message = "This role's own inline policies are near IAM's 10,240-character per-role limit (feature-hooks and site-analytics add about 700): move a policy to a managed one, as dev-twins is"
+  }
+
+  assert {
+    condition     = jsondecode(aws_iam_role_policy.cost_report_drive.policy).Statement[0].Resource == var.cost_report_drive_secret_arn && jsondecode(aws_iam_role_policy.cost_report_drive.policy).Statement[0].Action == ["secretsmanager:GetSecretValue", "secretsmanager:PutSecretValue"]
+    error_message = "The Drive grant must be exactly GetSecretValue and PutSecretValue on the one Drive secret"
   }
 
   assert {

@@ -36,3 +36,21 @@ resource "aws_secretsmanager_secret_version" "stripe" {
     ignore_changes = [secret_string]
   }
 }
+
+# Google Drive for the monthly AWS cost report (Booqy Console, AWS costs
+# page). Created empty: the owner puts the OAuth web client in by hand,
+#   {"client_id": "...", "client_secret": "..."}
+# and platform-tenants adds the refresh token when an operator presses
+# Connect Google Drive. No secret version here on purpose, so Terraform never
+# holds or reverts the value. Empty = the console shows "not set up".
+# Prod and dev must use the SAME OAuth client: with the drive.file scope a
+# client only sees what it created itself, and both reports share one folder.
+resource "aws_secretsmanager_secret" "cost_report_drive" {
+  name                    = "${local.prefix}google-drive/cost-report"
+  description             = "Google Drive OAuth for the AWS cost report (JSON client_id, client_secret set by hand; refresh_token written by Booqy Console)"
+  recovery_window_in_days = local.recovery_window_in_days
+
+  tags = {
+    Environment = var.environment
+  }
+}
