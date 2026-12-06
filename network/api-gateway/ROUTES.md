@@ -213,8 +213,14 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | POST | `/platform/me/avatar/upload` | JWT (operator) | platform-tenants |
 | POST | `/platform/me/avatar/complete` | JWT (operator) | platform-tenants |
 | DELETE | `/platform/me/avatar` | JWT (operator) | platform-tenants |
+| GET | `/platform/tenants/{tenantId}/booqy-access` | JWT (operator) | platform-tenants |
+| POST | `/platform/tenants/{tenantId}/booqy-access/grants` | JWT (operator) | platform-tenants |
+| DELETE | `/platform/tenants/{tenantId}/booqy-access/grants/{operator}` | JWT (operator) | platform-tenants |
+| POST | `/platform/tenants/{tenantId}/booqy-access/sessions` | JWT (operator) | platform-tenants |
+| DELETE | `/platform/tenants/{tenantId}/booqy-access/sessions/{sessionId}` | JWT (operator) | platform-tenants |
 | GET | `/tenant` | JWT | tenant-account |
 | PATCH | `/tenant` | JWT | tenant-account |
+| GET | `/tenant/booqy-access` | JWT | tenant-account |
 | POST | `/tenant/stripe/account-link` | JWT | tenant-account |
 | GET | `/insights` | JWT | insights |
 | GET | `/site-config` | NONE | tenant-site-config |

@@ -53,7 +53,19 @@ class PreTokenGenerationTest(unittest.TestCase):
 
     def test_unrelated_group_is_not_a_role(self):
         with self.assertRaises(handler.AccountNotProvisioned):
-            handler.handler(event(groups=("super_user",)), None)
+            handler.handler(event(groups=("platform_admin",)), None)
+
+    def test_booqy_support_account_gets_its_own_role(self):
+        result = handler.handler(event(groups=("super_user",)), None)
+        self.assertEqual(self.claims(result, "accessTokenGeneration"), {"tenant_id": "t_123", "role": "super_user"})
+
+    def test_support_role_wins_over_any_other_group(self):
+        result = handler.handler(event(groups=("owner_user", "staff_user", "super_user")), None)
+        self.assertEqual(self.claims(result, "accessTokenGeneration")["role"], "super_user")
+
+    def test_support_account_still_needs_a_tenant(self):
+        with self.assertRaises(handler.AccountNotProvisioned):
+            handler.handler(event(tenant_id=None, groups=("super_user",)), None)
 
     def test_error_message_does_not_leak_details(self):
         with self.assertRaises(handler.AccountNotProvisioned) as ctx:
