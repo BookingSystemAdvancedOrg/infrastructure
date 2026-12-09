@@ -13,11 +13,14 @@
 #
 #   1. Generated here     - link-signing-key. Terraform creates a random
 #                           value once; ignore_changes keeps it stable.
-#   2. Set by hand only   - signing-provider. Terraform creates
-#                           the empty secret; the value comes from the
-#                           provider's dashboard (docs/PLATFORM-SETUP.md).
-#                           Until it's set, the Lambdas that read it fail
-#                           loudly.
+#   2. signing-provider   - prod: Terraform creates the empty secret and
+#                           the value (Booqy's BankID RP certificate from
+#                           SEB) is installed by hand with
+#                           scripts/bankid-install-cert.sh
+#                           (docs/PLATFORM-SETUP.md). Until it's set, the
+#                           Lambdas that read it fail loudly.
+#                           Other environments: Terraform writes the
+#                           non-secret test-mode value (see below).
 
 locals {
   prefix = var.environment == "prod" ? "" : "${var.environment}-"
@@ -52,21 +55,44 @@ resource "aws_secretsmanager_secret_version" "link_signing_key" {
   secret_string_wo_version = 1 # bump to rotate - every existing customer link stops working
 }
 
-# Catering signing provider (application shared/signing.py). Set by hand,
-# JSON; "provider" picks the implementation:
-#   { "provider": "simulator" }                       dev only
-#   { "provider": "bankid_direct", "environment": "test" | "prod",
-#     "certPem": "...", "keyPem": "...", "caPem": "..." }
-#   { "provider": "scrive", "baseUrl": "https://api-testbed.scrive.com"
-#     (prod: "https://scrive.com"), "apiToken": "...", "apiSecret": "...",
-#     "accessToken": "...", "accessSecret": "..." }   Scrive personal access
-#     credentials (application shared/signing_scrive.py); the chosen provider.
+# Catering signing provider (application shared/signing.py), JSON;
+# "provider" picks the implementation:
+#   { "provider": "simulator" }                       dev and tests only
+#   { "provider": "bankid_direct", "environment": "prod",
+#     "certPem": "...", "keyPem": "...", "keyPassword": "..." (optional,
+#     only for an encrypted key), "caPem": "..." (optional, defaults to the
+#     bundled BankID root CA) }
+#     BankID RP API v6 directly (application shared/bankid.py), with
+#     Booqy's RP certificate from SEB. Installed by
+#     scripts/bankid-install-cert.sh, never by Terraform.
+#   { "provider": "bankid_direct", "environment": "test" }
+#     BankID's test environment with BankID's public test RP certificate,
+#     bundled in the application (shared/bankid_certs/), so no credentials
+#     are needed.
 resource "aws_secretsmanager_secret" "signing_provider" {
   name                    = "${local.prefix}catering/signing-provider"
-  description             = "BankID signing provider API credentials and webhook secret (JSON) - set by hand"
+  description             = "BankID signing provider settings and RP certificate (JSON)"
   recovery_window_in_days = local.recovery_window_in_days
 
   tags = {
     Environment = var.environment
   }
+}
+
+# Non-prod: BankID test mode. The value is public and non-secret (the app
+# uses BankID's published test RP certificate bundled in the image), so it
+# is safe in Terraform state and keeps dev reproducible. Prod has no version
+# resource here: its value holds Booqy's real RP certificate and private
+# key and is set by hand, so Terraform never sees or overwrites it.
+# version_stages pins AWSCURRENT to this version, so a value put by hand in
+# dev (e.g. the simulator) is moved back by the next apply.
+resource "aws_secretsmanager_secret_version" "signing_provider_test" {
+  count = var.environment == "prod" ? 0 : 1
+
+  secret_id = aws_secretsmanager_secret.signing_provider.id
+  secret_string = jsonencode({
+    provider    = "bankid_direct"
+    environment = "test"
+  })
+  version_stages = ["AWSCURRENT"]
 }
