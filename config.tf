@@ -1793,6 +1793,9 @@ module "catering_offer_fn" {
   tenant_table_name                   = module.tenant.table_name
   location_id_index_name              = module.location.location_id_index_name
   user_table_name                     = module.user.table_name
+  # Restaurant BankID signing: trust x-booqy-viewer-ip from the admin
+  # CloudFront so BankID gets the user's IP as endUserIp, not an edge IP.
+  cloudfront_edge_secret = random_password.cloudfront_edge.result
   extra_env = merge(local.catering_document_lock_env, {
     SIGNING_PROVIDER_SECRET_ARN = module.catering_secrets.signing_provider_secret_arn
     SIGNING_WEBHOOK_URL         = local.catering_signing_webhook_url
