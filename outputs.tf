@@ -9,7 +9,7 @@ output "stripe_webhook_urls" {
 }
 
 output "catering_signing_webhook_url" {
-  description = "Webhook URL to register with the BankID signing provider (Scrive / Idura / Signicat) for catering signing callbacks"
+  description = "Catering signing callback URL (unused with BankID direct, which is polled; kept for providers with webhooks)"
   value       = local.catering_signing_webhook_url
 }
 

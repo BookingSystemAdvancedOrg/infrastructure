@@ -26,17 +26,20 @@ document is what the handlers must implement for that to hold.
   follow the food. Stripe gets the account's tax rate for that percentage.
 - **Both parties sign the offer PDF** (C2): catering-document renders each
   sent version (WeasyPrint, PDF/A-3b); its SHA-256 is what is signed. The
-  **restaurant signs first** in admin, only then is the guest told and may
-  sign. The provider is behind `shared/signing.py` (secret
+  **guest signs first**, then the restaurant countersigns in admin. The
+  provider is behind `shared/signing.py` (secret
   `catering/signing-provider`, field `provider`): `simulator` in dev and
-  `bankid_direct` (BankID RP API v6, `shared/bankid.py`) and **`scrive`**,
-  the chosen provider (2026-10-28, `shared/signing_scrive.py`, Document
-  API v2): one Scrive document per offer version, the restaurant
-  (sign_order 1) then the guest (2), both with `se_bankid` on Scrive's
-  page, Scrive sends no e-mails of its own, the sealed PDF goes into the
-  locked package. A start answers either
-  `kind: bankid` (QR / app, polled through `…/status`) or `kind: redirect`
-  (the provider's page, back with `?signering=klar`).
+  tests, and `bankid_direct` (decided 2026-12-08): BankID's RP API v6
+  directly (`shared/bankid.py`, mTLS with Booqy's RP certificate from SEB;
+  dev uses BankID's test environment with the bundled public test
+  certificate). `/sign` carries a short Swedish summary as
+  `userVisibleData` and the PDF's SHA-256 as `userNonVisibleData`. No
+  webhooks: a start answers `kind: bankid` (QR / app) and the app polls
+  `…/status`, which collects from BankID. Each signature's evidence is a
+  JSON with BankID's `completionData` (signature, OCSP response, user,
+  device). A daily `{"action":"cert_check"}` schedule on catering-lifecycle
+  publishes the RP certificate's days left (`BankIdCertDaysLeft`, alarm
+  `bankid-cert-expiring` below 30).
 - **Simple acceptance** without BankID (C8), off by default per restaurant
   (`allowSimpleAcceptance`): name, and for a company role + authority;
   stored as locked evidence like a signature. Companies give the signatory
@@ -85,7 +88,7 @@ an `AUDIT#` entry in catering-request-history - in one
 | offer_sent (+ `sentToCustomerAt`, notice to the guest) | catering-offer | step 3: `POST …/offer/send` `{"version"}`; 409 `restaurant_signature_required` until the restaurant signed this version. Every new version needs a new restaurant signature |
 | requested → declined | catering-offer | `POST …/decline` |
 | requested → expired | catering-lifecycle | timer `request-expiry` |
-| offer_sent → signed | catering-customer / catering-signing-webhook | the guest's signature (`…/customer/sign/status`, `…/customer/accept`) or a provider callback; a company is then invoiced by catering-lifecycle (→ confirmed) |
+| offer_sent → signed | catering-customer | the guest's signature (`…/customer/sign/status`, `…/customer/accept`); a company is then invoiced by catering-lifecycle (→ confirmed) |
 | offer_sent / signed → expired | catering-lifecycle | timer `offer-expiry` (at validUntil) |
 | signed → confirmed | catering-stripe-webhook | `checkout.session.completed` (paid) / `async_payment_succeeded` |
 | confirmed → delivered | catering-offer | `POST …/delivered` |
@@ -145,8 +148,8 @@ on `version`); read by catering-requests and catering-offer.
 | Key | Written by | Retention |
 |---|---|---|
 | `<tenantId>/offers/<requestId>/v<NNNN>.pdf` | catering-document | tagged `retention=offer`, expires after 13 months (lifecycle); the signed S3 version is pinned (`signing.pdfVersionId`) |
-| `<tenantId>/offers/<requestId>/v<NNNN>-<restaurant\|customer>-<bankid\|scrive\|acceptance>.json` | catering-offer (restaurant signs first) or catering-customer (customer signs first) | the first signer's evidence while the contract is not yet binding: unlocked, tagged `retention=offer`, expires with the offer |
-| `<tenantId>/signed/<requestId>/v<NNNN>/` `restaurant-<bankid\|scrive>.json`, `customer-<bankid\|scrive>.json` or `customer-acceptance.json` (the first signer's evidence copied in from offers/), `offer.pdf`, `scrive-sealed.pdf` (Scrive's sealed copy with its evidence attachments; `manifest-sealed.json` when it came later), `manifest.json` (SHA-256 of every file), written when the second signer signs (either order is supported) | the second signer: catering-customer (restaurant first), catering-offer (customer first), or catering-signing-webhook | per object: prod COMPLIANCE 7 years rounded up to 31 December of that year (Bokföringslagen), dev GOVERNANCE 1 day (`DOCUMENT_LOCK_MODE` / `DOCUMENT_LOCK_DAYS` / `DOCUMENT_LOCK_YEAR_END`, `s3:PutObjectRetention`) |
+| `<tenantId>/offers/<requestId>/v<NNNN>-<restaurant\|customer>-<bankid\|acceptance>.json` | catering-offer (restaurant signs first) or catering-customer (customer signs first) | the first signer's evidence while the contract is not yet binding: unlocked, tagged `retention=offer`, expires with the offer |
+| `<tenantId>/signed/<requestId>/v<NNNN>/` `restaurant-bankid.json`, `customer-bankid.json` or `customer-acceptance.json` (the first signer's evidence copied in from offers/), `offer.pdf`, `manifest.json` (SHA-256 of every file), written when the second signer signs (either order is supported) | the second signer: catering-customer (restaurant first), catering-offer (customer first) | per object: prod COMPLIANCE 7 years rounded up to 31 December of that year (Bokföringslagen), dev GOVERNANCE 1 day (`DOCUMENT_LOCK_MODE` / `DOCUMENT_LOCK_DAYS` / `DOCUMENT_LOCK_YEAR_END`, `s3:PutObjectRetention`) |
 | `<tenantId>/invoices/<stripeInvoiceId>.pdf` | nothing yet: Stripe hosts the invoices; a writer must set the same per-object lock | same as signed/ |
 
 Never hand out object URLs - presigned GET only (`…/documents/{offer|signed|signature}`).
@@ -187,34 +190,14 @@ times use the location's time zone (zoneinfo, DST-safe). Leaving
 `sign-reminder`, a cancellation deletes `day-before`. A timer that fires on
 a request no longer in the expected status is a no-op.
 
-## Signing webhook
+## Signing alarms
 
-`POST /webhooks/signing/catering?l=<locationId>&r=<requestId>&t=<token>`
-(catering-signing-webhook), the URL set per signing order. The request's
-current order must verify the callback (`verify_webhook`: the order's own
-random token, constant time, or the provider's signature) or it answers 401;
-an event already in the history (`AUDIT#SIGNING#<eventId>`) answers 200; the
-state is always read again from the provider (`status`) and each party that
-signed there is recorded with its evidence, conditionally on status +
-version; then the event is written. A failure answers 503 and logs
-`SIGNING_WEBHOOK_FAILED` (alarm `catering-signing-webhook-failed`, plus a
-Lambda Errors alarm) so the provider retries.
-
-Scrive's callbacks are unsigned: only the `t` token counts, the form body
-(`document_id`, `document_json`) only names the event (its hash) and a
-callback about another document is refused. Scrive seals the PDF after the
-last signature; until it is ready the request is `signed` with
-`signing.sealPending` and the webhook answers 503 `seal_pending` (no audit
-entry, so Scrive's retry is processed), alarming only after 30 minutes.
-If Scrive gave up retrying, trigger the callback again from Scrive (API
-`POST /api/v2/documents/<documentId>/callback`, the id is
-`signing.order.documentId` on the request). `signed` downloads the sealed
-PDF (`sealedPdfKey`) once it is there, else our locked copy.
-
-Alarms: `catering-signing-unavailable` (Scrive down or credentials refused:
+Alarms: `catering-signing-unavailable` (BankID's RP API down or Booqy's certificate refused:
 `SIGNING_UNAVAILABLE` in catering-offer or catering-customer),
 `catering-owner-not-notified` (the notification Lambda reached the owner by
 neither SMS nor e-mail: the metric filter matches the term `CATERING_OWNER_NOT_NOTIFIED` in the log line) and
+`bankid-cert-expiring` (the RP certificate expires within 30 days: renew
+via SEB, docs/PLATFORM-SETUP.md section 5) and
 `<fn>-errors` for catering-offer, -customer, -document, -lifecycle and
 -stripe-webhook (catering.tf).
 

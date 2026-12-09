@@ -1,5 +1,5 @@
-# Catering (issue 5, M2-M5): settings shared by several catering functions
-# and the signing webhook's alarms. The functions, roles and routes
+# Catering (issue 5, M2-M5): settings shared by several catering functions,
+# the signing alarms and the daily BankID certificate check. The functions, roles and routes
 # themselves are in config.tf and their modules.
 
 locals {
@@ -48,7 +48,7 @@ resource "aws_cloudwatch_metric_alarm" "catering_errors" {
   }
 }
 
-# The signing provider (Scrive) is down or refuses Booqy's credentials: the
+# BankID's RP API is down or refuses Booqy's RP certificate: the
 # owner can't send or sign offers and guests can't sign (both answer 503
 # signing_unavailable and log SIGNING_UNAVAILABLE).
 resource "aws_cloudwatch_log_metric_filter" "catering_signing_unavailable" {
@@ -71,7 +71,7 @@ resource "aws_cloudwatch_log_metric_filter" "catering_signing_unavailable" {
 
 resource "aws_cloudwatch_metric_alarm" "catering_signing_unavailable" {
   alarm_name        = "${var.env == "prod" ? "" : "${var.env}-"}catering-signing-unavailable"
-  alarm_description = "Catering signing failed because the signing provider could not be reached or refused Booqy's credentials (check the signing-provider secret and Scrive's status page; the catering-offer and catering-customer logs say which call)."
+  alarm_description = "Catering signing failed: BankID's RP API could not be reached or refused Booqy's certificate (check the signing-provider secret and BankID's status page; the catering-offer and catering-customer logs say which call)."
   namespace         = "Booqy/${var.env}"
   metric_name       = "CateringSigningUnavailable"
 
@@ -193,4 +193,61 @@ resource "aws_cloudwatch_metric_alarm" "catering_owner_not_notified" {
   }
 
   depends_on = [aws_cloudwatch_log_metric_filter.catering_owner_not_notified]
+}
+
+# Daily BankID certificate check. catering-lifecycle reads the
+# signing-provider secret, publishes the days left on the RP certificate as
+# Booqy/<env> BankIdCertDaysLeft and returns. It runs through the "live"
+# alias with the catering scheduler role, whose policy already allows
+# lambda:InvokeFunction on the function and its qualifiers (alias), and
+# sqs:SendMessage on the scheduler DLQ.
+resource "aws_scheduler_schedule" "bankid_cert_check" {
+  name                         = "${var.env == "prod" ? "" : "${var.env}-"}bankid-cert-check"
+  group_name                   = module.scheduler_invoke_catering_lifecycle_role.schedule_group_name
+  schedule_expression          = "cron(0 6 * * ? *)"
+  schedule_expression_timezone = "Europe/Stockholm"
+
+  flexible_time_window {
+    mode = "OFF"
+  }
+
+  target {
+    arn      = module.catering_lifecycle_fn.alias_arn
+    role_arn = module.scheduler_invoke_catering_lifecycle_role.role_arn
+    input    = jsonencode({ action = "cert_check" })
+
+    retry_policy {
+      maximum_retry_attempts       = 2
+      maximum_event_age_in_seconds = 3600
+    }
+
+    dead_letter_config {
+      arn = module.dead_letter.scheduled_invocation_dlq_arn
+    }
+  }
+}
+
+# Booqy's BankID RP certificate (from SEB) expires within 30 days: without
+# a renewed one no offer can be signed. No datapoint (no certificate set
+# yet, or the simulator) is not an alarm; dev reports the bundled test
+# certificate (valid to 2029-05-28). No ok_actions: the first evaluation
+# (INSUFFICIENT_DATA to OK) would otherwise mail the alerts topic.
+resource "aws_cloudwatch_metric_alarm" "bankid_cert_expiring" {
+  alarm_name        = "${var.env == "prod" ? "" : "${var.env}-"}bankid-cert-expiring"
+  alarm_description = "Booqy's BankID RP certificate expires in less than 30 days. Renew via SEB: order a new certificate with BankID Keygen, then install it with scripts/bankid-install-cert.sh (docs/PLATFORM-SETUP.md)."
+  namespace         = "Booqy/${var.env}"
+  metric_name       = "BankIdCertDaysLeft"
+
+  statistic           = "Minimum"
+  period              = 86400
+  evaluation_periods  = 1
+  comparison_operator = "LessThanThreshold"
+  threshold           = 30
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [module.alerts.topic_arn]
+
+  tags = {
+    Environment = var.env
+  }
 }

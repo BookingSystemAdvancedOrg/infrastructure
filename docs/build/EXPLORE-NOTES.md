@@ -178,7 +178,7 @@ Repo: `booqy-run0/application`.
 | Service | Client | Real vs fake |
 |---|---|---|
 | Stripe | `shared/stripe_client.py` | `STRIPE_SECRET_ARN`; mode set by the key |
-| Signing (BankID / Scrive / simulator) | `shared/bankid.py`, `shared/signing.py`, `shared/signing_scrive.py` | secret `SIGNING_PROVIDER_SECRET_ARN` `{"provider": ...}`; simulator and Scrive testbed refused when `ENVIRONMENT=prod` |
+| Signing (BankID via SEB / simulator) | `shared/bankid.py`, `shared/signing.py` | secret `SIGNING_PROVIDER_SECRET_ARN` `{"provider": ...}`; simulator and the BankID test environment refused when `ENVIRONMENT=prod` |
 | Kassa control system | `shared/control_system.py` (`ControlSystem`, `SimulatedControlSystem`, `for_location()`), `shared/control_system_fiskaly.py` | `KASSA_CONTROL_SYSTEM` from Terraform `var.kassa_control_system`; `KASSA_CERTIFIED`; fiskaly TEST/LIVE from `FISKALY_SECRET_ID` |
 | SES email | `functions/notification`, `shared/marketing_mail.py` | dev outbox `MAIL_OUTBOX_BUCKET_NAME` (Terraform `var.mail_outbox`, refused in prod) |
 | SMS | SNS publish in `notification` | no simulator; copied to the outbox in dev; `SMS_ALLOWED_PREFIXES` |
@@ -262,7 +262,7 @@ Repo: `booqy-run0/application`.
   `cd application && python -m pytest -q -n auto`; CI the same in
   `.github/workflows/reusable_cicd.yml`.
 - Flat `tests/test_*.py`, helpers `tests/error_body.py`, `fiskaly_fake.py`,
-  fixtures in `tests/fixtures/{fiskaly,scrive,skv_kassaregister_xsd}`. No
+  fixtures in `tests/fixtures/{fiskaly,skv_kassaregister_xsd}`. No
   `conftest.py`.
 - Two-tenant fixtures: `tests/tenant_support.py` `seed_tenancy(monkeypatch)`
   with `TENANT_A` (LOC_A, LOC_A2, owner and staff) and `TENANT_B` (LOC_B), plus

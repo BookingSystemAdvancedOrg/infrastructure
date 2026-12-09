@@ -200,50 +200,50 @@ apps run on `*.cloudfront.net` and restaurants have no website URL yet.
 
 ## 5. Catering third parties
 
-- [ ] **BankID signing** (catering offers) - the secret
-      `<env->catering/signing-provider` picks the provider
-      (application `shared/bankid.py`, `shared/signing.py`). **Chosen
-      provider: Scrive** (2026-10-28, `shared/signing_scrive.py`):
-  - **Scrive** (testbed in dev, production in prod). In Scrive (testbed:
-    api-testbed.scrive.com) open Account, Integrations (API), and create
-    personal access credentials: four values (client credentials
-    identifier and secret, token credentials identifier and secret).
-    Store them without them landing in the shell history:
-    ```bash
-    python3 -c 'import getpass,json;f=lambda n:getpass.getpass(n+": ");print(json.dumps({"provider":"scrive","baseUrl":input("baseUrl (https://api-testbed.scrive.com or https://scrive.com): ").strip(),"apiToken":f("client credentials identifier"),"apiSecret":f("client credentials secret"),"accessToken":f("token credentials identifier"),"accessSecret":f("token credentials secret")}))' > signing.json
-    aws secretsmanager put-secret-value --region eu-north-1 --secret-id dev-catering/signing-provider --secret-string file://signing.json
-    rm signing.json
-    ```
-    The Lambdas cache the secret for 5 minutes. Prod refuses the testbed
-    URL. Until Scrive has switched on Swedish BankID for the account
-    (their API log says `authentication_to_sign_method_disabled`), dev
-    can add `"signMethod": "standard"` to the secret (in the console:
-    Retrieve secret value, Edit, Plaintext) so both parties sign with a
-    click; remove it once BankID works. Prod refuses it. Prod: the same with `catering/signing-provider` and
-    `https://scrive.com`, only after the dev end-to-end test.
+- [ ] **BankID signing** (catering offers) - Booqy signs directly with
+      BankID's RP API v6 (application `shared/bankid.py`,
+      `shared/signing.py`), with Booqy's own RP certificate from SEB
+      (decided 2026-12-08). No webhooks: the apps poll BankID. The secret
+      `<env->catering/signing-provider` holds the settings (JSON).
+  - **Before going live**: the signed BankID RP agreement with SEB and
+    SEB's written confirmation that Booqy may sign on behalf of the
+    restaurants on its platform (BankID does not allow a "BankID-växel"
+    otherwise). Do not install the prod certificate without it.
+  - **Prod** (`catering/signing-provider`, empty until this is done):
+    1. Download **BankID Keygen** from developers.bankid.com (Getting
+       started, Order certificate) and create the certificate request
+       there. Keygen keeps the private key (`.key` or `.p12`) on your
+       computer: store it and its password safely (password manager),
+       never in a repo or chat.
+    2. Send the certificate request (CSR) to SEB as a message in the
+       internet bank.
+    3. When SEB returns the certificate, import it in Keygen (or keep the
+       `.crt` next to the `.key`) and install it:
+       ```bash
+       scripts/bankid-install-cert.sh --env prod --profile booqy-prod --p12 booqy.p12
+       # or
+       scripts/bankid-install-cert.sh --env prod --profile booqy-prod --key booqy.key --cert booqy.crt
+       ```
+       It asks for the password, checks that certificate and key match,
+       prints only the subject, issuer and expiry date, checks the AWS
+       account and writes the secret (nothing secret is printed or left
+       on disk).
+    4. Test in prod by signing one offer end to end (guest first, then the
+       restaurant) and check the evidence files in the documents bucket.
+    5. **Renewal**: the alarm `bankid-cert-expiring` (daily check by
+       catering-lifecycle, metric `BankIdCertDaysLeft`) e-mails 30 days
+       before the certificate expires. Order a new one the same way
+       (steps 1 to 3); installing it replaces the old one.
+  - **Dev**: nothing to do. Terraform sets
+    `{"provider":"bankid_direct","environment":"test"}` and the app uses
+    BankID's public test RP certificate bundled in the application. To
+    sign as a tester: configure the BankID app for test
+    (developers.bankid.com, Test portal, Configure test BankID) and get a
+    test BankID from demo.bankid.com.
   - **Quick dev test, no BankID at all** - the simulator (refused in
     production): signs as "Test Testsson" on the second status poll:
     `aws secretsmanager put-secret-value --region eu-north-1 --secret-id dev-catering/signing-provider --secret-string '{"provider":"simulator"}'`
-  - **BankID test environment** (real BankID app in test mode): download
-    BankID's public test RP certificate (`FPTestcert5_*.p12`, password
-    `qwerty123`) and the test CA (`appapi2.test.bankid.com` server root)
-    from bankid.com/utvecklare, convert and store:
-    ```bash
-    openssl pkcs12 -in FPTestcert5_20240610.p12 -passin pass:qwerty123 -nokeys -clcerts -out cert.pem -legacy
-    openssl pkcs12 -in FPTestcert5_20240610.p12 -passin pass:qwerty123 -nocerts -nodes -out key.pem -legacy
-    python3 -c 'import json;print(json.dumps({"provider":"bankid","environment":"test","certPem":open("cert.pem").read(),"keyPem":open("key.pem").read(),"caPem":open("ca.pem").read()}))' > signing.json
-    aws secretsmanager put-secret-value --region eu-north-1 --secret-id dev-catering/signing-provider --secret-string file://signing.json
-    rm cert.pem key.pem signing.json
-    ```
-    Then get a test BankID: the BankID app in test mode + a test
-    identity from demo.bankid.com.
-  - **Production**: BankID's rules don't allow one company's relying-party
-    agreement to sign on behalf of other companies (the guest signs with
-    *the restaurant*). Either a licensed signing provider (Idura / Scrive /
-    Signicat - add it as a provider in `shared/bankid.py`) or written
-    approval from your bank (SEB) for the platform setup, then
-    `{"provider":"bankid","environment":"prod",...}` with the production
-    certificate.
+    (the next infrastructure apply puts BankID test mode back).
 - [ ] **Bot check on the restaurant sites** (AWS WAF): the web ACL is
       created by Terraform (network/waf-sites) on the sites' CloudFront,
       nothing to set by hand, no per-domain list. The sites send their
