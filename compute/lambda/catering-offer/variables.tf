@@ -95,6 +95,12 @@ variable "catering_menu_table_name" {
   sensitive   = false
 }
 
+variable "cloudfront_edge_secret" {
+  description = "Shared secret from the admin app's CloudFront (x-booqy-edge); lets shared/http.py trust the viewer IP header so BankID gets the restaurant user's IP"
+  type        = string
+  sensitive   = true
+}
+
 variable "extra_env" {
   description = "More environment variables (issue 5 catering: signing, document lock, admin URL, request guard)"
   type        = map(string)
