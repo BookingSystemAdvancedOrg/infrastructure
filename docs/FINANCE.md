@@ -43,7 +43,7 @@ The platform billing endpoint (`payments/stripe`, `platform_billing_events`):
 | `invoice.payment_failed`, `invoice.payment_action_required` | an immediate email to the operators (alerts topic), once per invoice and attempt (`opsAlert<step>At` on the ledger row) |
 | `checkout.session.completed` (setup), `payment_method.attached` | the card becomes the customer's default for invoices (`default-pm-<id>` key) |
 | `customer.updated` | the default card (id, brand, last four) on `PROFILE.billing` |
-| `credit_note.created` | finance table: `CREDIT#...` row and `creditedSek` on the day |
+| `credit_note.created` | finance table: `CREDIT#...` row and `creditedSek` on the day; the credited invoice is read back from Stripe and its `INVOICE#` row refreshed (amount remaining, status) |
 
 The customer resolves through `STRIPE_CUSTOMER#<cus>`; every profile
 write is conditional on `billing.customerId` still being that customer
