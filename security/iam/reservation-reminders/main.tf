@@ -3,6 +3,7 @@
 # conditional UpdateItem each; NotificationFn sends the message off the
 # Reservation stream) and expires card-guarantee bookings whose card was
 # never confirmed (tables released in one transaction). Tenant rows come from the shared tenant-context policy.
+# Also frees tables whose stay is over (table-order table, see FreeTablesWhenStayIsOver).
 
 data "aws_caller_identity" "current" {}
 
@@ -69,6 +70,24 @@ resource "aws_iam_role_policy" "tables" {
           "dynamodb:ConditionCheckItem",
         ]
         Resource = var.slot_occupancy_table_arn
+      },
+      {
+        # Frees tables whose stay is over (shared/table_auto_free.py): reads
+        # the open orders and their table locks, closes an order with nothing
+        # to pay or parks an unpaid one (transaction Put/Delete/Update), bumps
+        # the change counter. Never this table's stream (it has none).
+        Sid    = "FreeTablesWhenStayIsOver"
+        Effect = "Allow"
+        Action = [
+          "dynamodb:Query",
+          "dynamodb:GetItem",
+          "dynamodb:BatchGetItem",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:ConditionCheckItem",
+        ]
+        Resource = var.table_order_table_arn
       }
     ]
   })

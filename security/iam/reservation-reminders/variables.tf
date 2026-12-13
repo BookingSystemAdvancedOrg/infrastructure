@@ -33,3 +33,9 @@ variable "stripe_secret_arn" {
   type        = string
   sensitive   = false
 }
+
+variable "table_order_table_arn" {
+  description = "ARN of the table-order table: the sweep frees tables whose stay is over (closes empty orders, parks unpaid ones)"
+  type        = string
+  sensitive   = false
+}

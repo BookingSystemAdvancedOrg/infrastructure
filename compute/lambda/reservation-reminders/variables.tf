@@ -63,3 +63,9 @@ variable "stripe_api_version" {
   type        = string
   sensitive   = false
 }
+
+variable "table_order_table_name" {
+  description = "Name of the table-order table (open orders and table locks): the sweep frees tables whose stay is over"
+  type        = string
+  sensitive   = false
+}
