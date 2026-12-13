@@ -327,6 +327,24 @@ variable "finance_rollup_schedule" {
   sensitive   = false
   default     = "cron(30 4 * * ? *)"
 }
+variable "aws_invoice_account_id" {
+  type        = string
+  description = "The AWS account that receives the AWS invoices for the whole Organization (the dev account, 877653167825, in both environments). finance-rollup reads its invoice summaries (AWS Invoicing API) for the AWS costs page. Empty: the invoice step is skipped."
+  sensitive   = false
+  default     = ""
+}
+variable "aws_invoice_role_arn" {
+  type        = string
+  description = "Role finance-rollup assumes to read the invoices when they are in another account (prod: dev's dev-aws-invoice-reader). Empty: the function's own role reads them (dev)."
+  sensitive   = false
+  default     = ""
+}
+variable "aws_invoice_reader_trusted_role_arns" {
+  type        = list(string)
+  description = "Dev only: roles in other accounts (prod's finance-rollup role) that may assume dev-aws-invoice-reader, which may only list invoice summaries. Empty: no reader role."
+  sensitive   = false
+  default     = []
+}
 variable "insights_rollup_schedule" {
   type        = string
   description = "EventBridge Scheduler expression (UTC) for insights-rollup: recomputes every restaurant location's figures for the last days (Statistik in the admin app). After midnight in Sweden, before anyone opens the admin."

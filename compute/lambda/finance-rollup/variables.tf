@@ -73,3 +73,15 @@ variable "alert_topic_arn" {
   type = string
 }
 
+
+variable "aws_invoice_account_id" {
+  description = "Account that receives the AWS invoices (AWS_INVOICE_ACCOUNT_ID). Empty: the invoice step is skipped."
+  type        = string
+  default     = ""
+}
+
+variable "aws_invoice_role_arn" {
+  description = "Role assumed to list the invoices (AWS_INVOICE_ROLE_ARN). Empty: the function's own role."
+  type        = string
+  default     = ""
+}
