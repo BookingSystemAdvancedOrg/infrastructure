@@ -1,5 +1,6 @@
 # Writes the figures behind the Finance page in Booqy Console: pulls the
-# account's cost per service from Cost Explorer, counts each customer's
+# account's cost per service from Cost Explorer and the AWS invoices of the
+# whole Organization (Invoicing API, exact SEK), counts each customer's
 # usage (API requests from the Lambda logs, bookings and orders from their
 # tables, emails and SMS from the counters the senders bump), allocates the
 # cost over the customers active that day and writes one row per customer
@@ -59,6 +60,8 @@ resource "aws_lambda_function" "this" {
       COST_CLOSE_DAY          = "10"
       COST_ALLOCATION         = jsonencode(var.cost_allocation)
       ALERT_TOPIC_ARN         = var.alert_topic_arn
+      AWS_INVOICE_ACCOUNT_ID  = var.aws_invoice_account_id
+      AWS_INVOICE_ROLE_ARN    = var.aws_invoice_role_arn
     }
   }
 

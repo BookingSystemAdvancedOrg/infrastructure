@@ -729,6 +729,15 @@ module "finance_rollup_role" {
   order_table_arn       = module.order.table_arn
   log_group_names       = local.tenant_aware_log_groups
   alert_topic_arn       = module.alerts.topic_arn
+  aws_invoice_role_arn  = var.aws_invoice_role_arn
+}
+# Dev only: lets prod's finance-rollup list the AWS invoices, which only the
+# dev account receives (docs/FINANCE.md, section 2).
+module "aws_invoice_reader_role" {
+  count             = length(var.aws_invoice_reader_trusted_role_arns) > 0 ? 1 : 0
+  source            = "./security/iam/aws-invoice-reader"
+  environment       = var.env
+  trusted_role_arns = var.aws_invoice_reader_trusted_role_arns
 }
 module "scheduler_invoke_finance_rollup_role" {
   source                    = "./security/iam/scheduler-invoke-finance-rollup"
@@ -2034,6 +2043,8 @@ module "finance_rollup_fn" {
   log_group_names           = local.tenant_aware_log_groups
   cost_allocation           = var.cost_allocation
   alert_topic_arn           = module.alerts.topic_arn
+  aws_invoice_account_id    = var.aws_invoice_account_id
+  aws_invoice_role_arn      = var.aws_invoice_role_arn
 }
 # Nightly figures for Statistik in the admin app (per location and day).
 module "insights_rollup_fn" {

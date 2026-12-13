@@ -36,3 +36,9 @@ variable "log_group_names" {
 variable "alert_topic_arn" {
   type = string
 }
+
+variable "aws_invoice_role_arn" {
+  description = "Role in the account that receives the AWS invoices, which the function may assume to list them. Empty: no sts:AssumeRole."
+  type        = string
+  default     = ""
+}

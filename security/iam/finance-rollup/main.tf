@@ -8,6 +8,10 @@
 # the finance table. Cost Explorer and Logs Insights have no resource-level
 # scoping for the read calls themselves (Resource "*" by AWS design);
 # StartQuery is limited to the Lambda log groups it counts requests in.
+# The AWS invoices (whole Organization, received by the dev account) are
+# listed with invoicing:ListInvoiceSummaries, also without resource-level
+# scoping; prod reaches dev's invoices only by assuming the one reader role
+# in dev (security/iam/aws-invoice-reader).
 
 data "aws_caller_identity" "current" {}
 
@@ -41,10 +45,12 @@ resource "aws_iam_role_policy" "data" {
 
   policy = jsonencode({
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         # The per-day rows, invoices (read for the revenue sums), platform
-        # totals and the job status.
+        # totals and the job status. DeleteItem removes the AWSINVOICE# row
+        # of an AWS invoice that is no longer listed (reissued or replaced),
+        # so it never counts twice.
         Sid    = "FinanceTable"
         Effect = "Allow"
         Action = [
@@ -52,6 +58,7 @@ resource "aws_iam_role_policy" "data" {
           "dynamodb:Query",
           "dynamodb:PutItem",
           "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
           "dynamodb:BatchWriteItem",
         ]
         Resource = var.finance_table_arn
@@ -84,6 +91,14 @@ resource "aws_iam_role_policy" "data" {
         Resource = "*"
       },
       {
+        # The AWS invoices of the account (exact SEK per invoice). No
+        # resource-level permissions exist for this API.
+        Sid      = "ReadInvoices"
+        Effect   = "Allow"
+        Action   = "invoicing:ListInvoiceSummaries"
+        Resource = "*"
+      },
+      {
         # Requests per customer: one Logs Insights query over the tenant-aware
         # Lambdas' log groups.
         Sid      = "CountRequestsInLogs"
@@ -111,7 +126,15 @@ resource "aws_iam_role_policy" "data" {
         Action   = "lambda:InvokeFunction"
         Resource = [local.function_arn, "${local.function_arn}:*"]
       },
-    ]
+      ], var.aws_invoice_role_arn == "" ? [] : [
+      {
+        # Prod: the invoices are in the dev account; exactly its reader role.
+        Sid      = "AssumeInvoiceReader"
+        Effect   = "Allow"
+        Action   = "sts:AssumeRole"
+        Resource = var.aws_invoice_role_arn
+      },
+    ])
   })
 }
 
