@@ -5,6 +5,6 @@ variable "environment" {
 }
 
 variable "trusted_role_arns" {
-  description = "Role ARNs in other accounts that may assume this role (prod's finance-rollup execution role)"
+  description = "Role ARNs in other accounts that may assume this role"
   type        = list(string)
 }

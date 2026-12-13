@@ -1,10 +1,10 @@
-# Reader role for the AWS invoices, in the DEV account only (the root
-# creates it when var.aws_invoice_reader_trusted_role_arns is non-empty,
-# dev.tfvars). The AWS invoices for the whole Organization are received by
-# the dev account and the Invoicing API answers only there, so prod's
-# finance-rollup assumes this role to list them (see docs/FINANCE.md).
+# Optional reader role for the AWS invoices in this account (the root
+# creates it only when var.aws_invoice_reader_trusted_role_arns is
+# non-empty). Unused: both environments list the invoices through the
+# management account's booqy-invoice-reader role, defined in the
+# aws-accounts repo (see docs/FINANCE.md).
 #
-# Trust: exactly the roles named (prod's finance-rollup execution role).
+# Trust: exactly the roles named.
 # Permission: invoicing:ListInvoiceSummaries and nothing else; the API has
 # no resource-level scoping (Resource "*" by AWS design). Never an OIDC or
 # deploy role.

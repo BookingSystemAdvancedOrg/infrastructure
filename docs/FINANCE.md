@@ -79,19 +79,25 @@ CloudFront), so cost per customer is a split, not a measurement.
   (`PLATFORM / MIGRATION#cost-usd`).
 - **AWS invoices (exact SEK):** Cost Explorer shows only this account,
   in USD. The real bill covers the whole Organization (management, dev,
-  prod) and AWS converts it to SEK at its own rate per invoice. All
-  invoices are received by the dev account (877653167825), and the
-  Invoicing API (`invoicing:ListInvoiceSummaries`, us-east-1) answers only
-  there. Every run `finance-rollup` lists the invoices of the current and
-  the previous 3 billing months and writes `PLATFORM /
+  prod) and AWS converts it to SEK at its own rate per invoice. The
+  management account (388343452097, it-hjalparna-admin) receives and lists
+  every invoice of the Organization, its own included (the dev account
+  does not see the management account's invoices). The Invoicing API
+  (`invoicing:ListInvoiceSummaries`, us-east-1) is called with selector
+  `ACCOUNT_ID=388343452097`. Every run `finance-rollup` lists the invoices
+  of the current and the previous 3 billing months and writes `PLATFORM /
   AWSINVOICE#<yyyy-mm>#<invoiceId>` (a row whose invoice is gone is
-  removed, so a reissued invoice never counts twice). Dev reads them with
-  its own role; prod assumes `dev-aws-invoice-reader` in dev (list invoice
-  summaries only, trusts only prod's `finance-rollup-role`). tfvars:
-  `aws_invoice_account_id` (both), `aws_invoice_role_arn` (prod),
-  `aws_invoice_reader_trusted_role_arns` (dev). The AWS costs page uses
-  the invoices' SEK for a month once they exist, else the estimate. If
-  prod's `finance-rollup-role` is ever recreated, apply dev again (the
+  removed, so a reissued invoice never counts twice; an AWS Inc invoice
+  listed twice, as commercial invoice and as its tax document, is stored
+  once). Both environments assume `booqy-invoice-reader` in the management
+  account (list invoice summaries only, trusts only dev's
+  `dev-finance-rollup-role` and prod's `finance-rollup-role`); that role
+  lives in the `aws-accounts` repo, not here. tfvars:
+  `aws_invoice_account_id`, `aws_invoice_role_arn` (both);
+  `aws_invoice_reader_trusted_role_arns` is empty (the old
+  `dev-aws-invoice-reader` is gone). The AWS costs page uses the invoices'
+  SEK for a month once they exist, else the estimate. If a
+  `finance-rollup` role is ever recreated, apply aws-accounts again (the
   trust names the role, IAM binds it to the role's id).
 - **Buckets** (`cost_allocation`, tfvars): `baseline` services (Route 53,
   Secrets Manager, KMS, ECR, Config, CloudTrail, Support, Tax, ...) are
@@ -163,12 +169,14 @@ Finance page.
   `logs:GetQueryResults` (*), Query/GetItem on the tenant table (GSI1),
   Query on location, reservation and order tables, read/write/delete on the
   finance table, `sns:Publish` on the alert topic, `lambda:InvokeFunction`
-  on itself, `invoicing:ListInvoiceSummaries` (*); prod also
-  `sts:AssumeRole` on exactly dev's `dev-aws-invoice-reader`
-  (`aws_invoice_role_arn`).
-- `dev-aws-invoice-reader` (dev account only, `security/iam/aws-invoice-reader`):
-  trusts only prod's `finance-rollup-role`, may only
-  `invoicing:ListInvoiceSummaries`.
+  on itself, `invoicing:ListInvoiceSummaries` (*), and
+  `sts:AssumeRole` on exactly the management account's
+  `booqy-invoice-reader` (`aws_invoice_role_arn`).
+- `booqy-invoice-reader` (management account, `aws-accounts` repo):
+  trusts only dev's `dev-finance-rollup-role` and prod's
+  `finance-rollup-role`, may only `invoicing:ListInvoiceSummaries`.
+  (`security/iam/aws-invoice-reader` here stays as an unused module,
+  count 0.)
 - `scheduler-invoke-finance-rollup`, `scheduler-invoke-platform-tenants`
   (new): EventBridge Scheduler roles for the schedules (the invoicing
   schedule reuses the platform-tenants one).

@@ -8,10 +8,10 @@
 # the finance table. Cost Explorer and Logs Insights have no resource-level
 # scoping for the read calls themselves (Resource "*" by AWS design);
 # StartQuery is limited to the Lambda log groups it counts requests in.
-# The AWS invoices (whole Organization, received by the dev account) are
-# listed with invoicing:ListInvoiceSummaries, also without resource-level
-# scoping; prod reaches dev's invoices only by assuming the one reader role
-# in dev (security/iam/aws-invoice-reader).
+# The AWS invoices of the whole Organization are listed in the management
+# account (388343452097) with invoicing:ListInvoiceSummaries, also without
+# resource-level scoping; both environments assume its booqy-invoice-reader
+# role (aws-accounts repo) through AssumeInvoiceReader.
 
 data "aws_caller_identity" "current" {}
 
@@ -128,7 +128,7 @@ resource "aws_iam_role_policy" "data" {
       },
       ], var.aws_invoice_role_arn == "" ? [] : [
       {
-        # Prod: the invoices are in the dev account; exactly its reader role.
+        # The invoices are listed in the management account; exactly its reader role.
         Sid      = "AssumeInvoiceReader"
         Effect   = "Allow"
         Action   = "sts:AssumeRole"

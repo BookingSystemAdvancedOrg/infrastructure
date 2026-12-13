@@ -289,9 +289,10 @@ site_translate_tenant_chars_per_30d = 3000000
 site_translate_global_chars_per_30d = 5000000
 
 # AWS invoices (exact SEK, whole Organization) for the AWS costs page in
-# Booqy Console: this account receives them, so dev's finance-rollup lists
-# them with its own role, and prod's finance-rollup role may assume
-# dev-aws-invoice-reader (list invoice summaries only) to read them.
-aws_invoice_account_id               = "877653167825"
-aws_invoice_role_arn                 = ""
-aws_invoice_reader_trusted_role_arns = ["arn:aws:iam::343695380960:role/finance-rollup-role"]
+# Booqy Console: only the management account (388343452097) lists all of
+# them, so finance-rollup assumes its booqy-invoice-reader role (list
+# invoice summaries only, defined in the aws-accounts repo). The old
+# dev-aws-invoice-reader role is no longer needed (empty list: destroyed).
+aws_invoice_account_id               = "388343452097"
+aws_invoice_role_arn                 = "arn:aws:iam::388343452097:role/booqy-invoice-reader"
+aws_invoice_reader_trusted_role_arns = []
