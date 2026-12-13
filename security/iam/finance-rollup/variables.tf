@@ -38,7 +38,7 @@ variable "alert_topic_arn" {
 }
 
 variable "aws_invoice_role_arn" {
-  description = "Role in the account that receives the AWS invoices, which the function may assume to list them. Empty: no sts:AssumeRole."
+  description = "Role in the account that lists the AWS invoices (the management account's booqy-invoice-reader), which the function may assume to list them. Empty: no sts:AssumeRole."
   type        = string
   default     = ""
 }

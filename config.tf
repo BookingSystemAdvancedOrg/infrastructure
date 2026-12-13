@@ -731,8 +731,9 @@ module "finance_rollup_role" {
   alert_topic_arn       = module.alerts.topic_arn
   aws_invoice_role_arn  = var.aws_invoice_role_arn
 }
-# Dev only: lets prod's finance-rollup list the AWS invoices, which only the
-# dev account receives (docs/FINANCE.md, section 2).
+# Optional reader role for the AWS invoices in this account. Unused (count 0
+# in both environments): the invoices are read from the management account's
+# booqy-invoice-reader role (aws-accounts repo, docs/FINANCE.md, section 2).
 module "aws_invoice_reader_role" {
   count             = length(var.aws_invoice_reader_trusted_role_arns) > 0 ? 1 : 0
   source            = "./security/iam/aws-invoice-reader"
