@@ -389,3 +389,9 @@ variable "dev_twin_prod_domain" {
   type        = string
   default     = ""
 }
+
+variable "aws_invoice_role_arn" {
+  description = "Prod only: the management account's booqy-invoice-reader, for the AWS invoice PDFs saved to Google Drive. Empty in dev"
+  type        = string
+  default     = ""
+}

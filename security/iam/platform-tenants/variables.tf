@@ -191,3 +191,9 @@ variable "dev_twin_function_arns" {
   type        = list(string)
   default     = []
 }
+
+variable "aws_invoice_role_arn" {
+  description = "Prod only: the management account's booqy-invoice-reader, assumed to read the AWS invoice PDFs for Google Drive. Empty: no sts:AssumeRole (dev)"
+  type        = string
+  default     = ""
+}
