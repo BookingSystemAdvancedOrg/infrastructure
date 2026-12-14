@@ -95,6 +95,9 @@ resource "aws_lambda_function" "this" {
       # AWS cost report to Google Drive: the OAuth secret (the redirect URI is
       # PLATFORM_ADMIN_APP_URL above + "/costs")
       COST_REPORT_DRIVE_SECRET_ARN = var.cost_report_drive_secret_arn
+      # Prod only: the management account's read-only role for the AWS
+      # invoice PDFs it saves to Google Drive (empty in dev: a demo there)
+      AWS_INVOICE_ROLE_ARN = var.aws_invoice_role_arn
       # Locations tab: each location's printers (status, add, rename, test
       # print, remove) and the CloudPRNT server URL a new printer is given
       PRINT_TABLE_NAME = var.print_table_name

@@ -689,3 +689,22 @@ resource "aws_iam_role_policy_attachment" "dev_twins" {
   role       = aws_iam_role.this.name
   policy_arn = aws_iam_policy.dev_twins[0].arn
 }
+
+# Prod only: the AWS invoices are in the management account; this role may
+# assume exactly its read-only booqy-invoice-reader (list invoices, read
+# their PDFs) to save each invoice PDF to Google Drive. Dev never uploads.
+resource "aws_iam_role_policy" "aws_invoice_pdfs" {
+  count = var.aws_invoice_role_arn == "" ? 0 : 1
+  name  = "aws-invoice-pdfs"
+  role  = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "AssumeInvoiceReader"
+      Effect   = "Allow"
+      Action   = "sts:AssumeRole"
+      Resource = var.aws_invoice_role_arn
+    }]
+  })
+}
