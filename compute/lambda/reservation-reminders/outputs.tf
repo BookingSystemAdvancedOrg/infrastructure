@@ -17,3 +17,8 @@ output "alias_arn" {
   description = "Qualified ARN of the live alias - use this (not function_arn) as an invoke / event source / Scheduler target"
   value       = aws_lambda_alias.live.arn
 }
+
+output "timeout" {
+  description = "Function timeout in seconds - the scheduled-job alarm window is derived from it"
+  value       = aws_lambda_function.this.timeout
+}

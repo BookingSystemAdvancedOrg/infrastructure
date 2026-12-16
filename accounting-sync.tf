@@ -1,4 +1,4 @@
-# Fortnox and Visma (accounting-sync/, CONTRACTS.md feature I, Run 3).
+# Fortnox and Visma (accounting-sync/).
 module "accounting_sync" {
   source      = "./accounting-sync"
   environment = var.env

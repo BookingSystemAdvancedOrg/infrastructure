@@ -34,12 +34,6 @@ variable "cognito_client_secret" {
   sensitive   = true
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "request_guard_table_name" {
   description = "Name of the request-guard table - per-IP limits on the forgot/reset password routes"
   type        = string

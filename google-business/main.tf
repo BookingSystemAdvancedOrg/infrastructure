@@ -1,4 +1,4 @@
-# Google Business Profile (feature D, ADR-D, CONTRACTS.md 4, 6.D, 9, 11): connect
+# Google Business Profile (feature D, ADR-D): connect
 # a restaurant's Google profile, push opening hours one way (Booqy is the
 # source) and send consent-checked post-visit review requests.
 # Application: functions/google-business (JWT routes D1-D10, hooks platform
@@ -11,7 +11,7 @@
 #
 # All access below is on NEW roles. No existing role, permissions boundary,
 # OIDC role, Cognito, CloudFront or KMS key is changed; the hook callers'
-# invoke grants were added in Run 0 (security/iam/feature-hooks).
+# invoke grants live in security/iam/feature-hooks.
 
 data "aws_caller_identity" "current" {}
 
@@ -166,7 +166,7 @@ locals {
         Resource = var.marketing_table_arn
       },
       {
-        # Review SMS go through notification:live (CONTRACTS.md 9.4), never SNS directly.
+        # Review SMS go through notification:live, never SNS directly.
         Sid      = "InvokeNotification"
         Effect   = "Allow"
         Action   = ["lambda:InvokeFunction"]
@@ -192,7 +192,7 @@ resource "aws_dynamodb_table" "this" {
   range_key    = "SK"
 
   # TENANT#<t> / CONNECTION, OAUTH#, GLOC#, REVSENT#; LOCATION#<l> / LINK,
-  # REVIEWSETTINGS, REVJOB# (CONTRACTS.md 4)
+  # REVIEWSETTINGS, REVJOB#
   attribute {
     name = "PK"
     type = "S"

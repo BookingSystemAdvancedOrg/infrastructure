@@ -1,4 +1,4 @@
-# Google Business Profile (google-business/, CONTRACTS.md feature D, Run 2).
+# Google Business Profile (google-business/).
 module "google_business" {
   source                           = "./google-business"
   environment                      = var.env

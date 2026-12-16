@@ -22,12 +22,6 @@ variable "location_table_name" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region - passed to the function as an environment variable"
-  type        = string
-  sensitive   = false
-}
-
 variable "tenant_table_name" {
   description = "Name of the tenant DynamoDB table - read by the shared tenant-context check (tenant status, plan features, Stripe account, sender)"
   type        = string

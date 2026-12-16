@@ -46,12 +46,6 @@ variable "scheduler_invoke_role_arn" {
   sensitive   = true
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "queue_urls" {
   description = "Map of DLQ key (lifecycle_stream, notification_stream, print_stream, scheduled_invocation) to queue URL (storage/sqs/dead-letter)"
   type        = map(string)

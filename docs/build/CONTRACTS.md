@@ -1,7 +1,7 @@
 # Booqy build contracts (Runs 1-3)
 
 The fixed contract every feature agent implements against. Written in Run 0
-step 4 from ADR-A..J, RULES.md and EXPLORE-NOTES.md; extended in the Run 0
+step 4 from ADR-A..J, RULES.md; extended in the Run 0
 addendum (branch `build/run-0-addendum-kl`) with features K (events and
 tickets, ADR-K) and L (AI phone agent, ADR-L). Where this file and an
 ADR disagree, **this file wins**; report the mismatch to the orchestrator.

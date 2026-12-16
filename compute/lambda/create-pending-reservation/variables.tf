@@ -52,12 +52,6 @@ variable "stripe_secret_arn" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "tenant_table_name" {
   description = "Name of the tenant DynamoDB table - read by the shared tenant-context check (tenant status, plan features, Stripe account, sender)"
   type        = string
@@ -130,7 +124,7 @@ variable "phone_card_page" {
 }
 
 variable "notification_function_arn" {
-  description = "Alias ARN of notification:live, invoked RequestResponse to text a staff phone booking's card link (CONTRACTS.md 9.4)"
+  description = "Alias ARN of notification:live, invoked RequestResponse to text a staff phone booking's card link"
   type        = string
   sensitive   = false
 }

@@ -1,6 +1,6 @@
 # Merged by the root config.tf (local.feature_wiring) into lambda releases,
-# the tenant-context policy and the API Gateway integrations. Fixed shape
-# (CONTRACTS.md 12.2); empty until the feature's functions exist.
+# the tenant-context policy and the API Gateway integrations. Fixed shape;
+# empty until the feature's functions exist.
 output "wiring" {
   value = {
     lambda_releases         = {} # "<fn name>" => { alias_name = "live" }

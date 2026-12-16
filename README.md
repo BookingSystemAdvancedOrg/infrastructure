@@ -12,7 +12,6 @@ Terraform change, no deploy per customer:
 - [docs/MULTI-TENANCY.md](docs/MULTI-TENANCY.md) - how tenancy, isolation, Stripe Connect and domains work
 - [docs/PLATFORM-SETUP.md](docs/PLATFORM-SETUP.md) - one-time setup per environment
 - [docs/TENANT-ONBOARDING.md](docs/TENANT-ONBOARDING.md) - adding, upgrading, suspending, offboarding a restaurant
-- [docs/handoff/BACKEND.md](docs/handoff/BACKEND.md), [docs/handoff/FRONTEND.md](docs/handoff/FRONTEND.md) - what the application and front-end repos implement against this
 - [docs/FINANCE.md](docs/FINANCE.md) - subscription invoicing (Stripe Billing), AWS cost allocation per customer, the finance table and the Finance page
 - [docs/RELEASES.md](docs/RELEASES.md) - rollout order, rolling back each layer, re-running a release, where alarms go
 
@@ -79,7 +78,7 @@ BooqyCustomers/site-template `docs/DATA-RULES.md`). Nothing in prod changes:
 
 - `config.tf` - root: providers, every module wired together
 - `storage/` - DynamoDB tables (each with its access-pattern comments; `dynamodb/tenant` is the control-plane table), ECR repos, S3 buckets, SQS dead-letter queues, Cognito (`cognito` = restaurant users, `cognito-platform` = operators)
-- `compute/lambda/` - one module per Lambda function (`pre-token-generation` and the `get-location` public-info handler carry their code here; the rest are images from the application repo)
+- `compute/lambda/` - one module per Lambda function. `pre-token-generation`, `demo-request` and `cognito-custom-message` ship their code from here; the rest are images from the application repo. (`site-analytics/` and `monitoring/` also hold inline Lambda code.)
 - `orchestration/tenant-workflows/` - Step Functions: tenant onboarding, custom domain attach/detach, offboarding
 - `security/iam/` - one least-privilege role module per Lambda + the GitHub OIDC deploy roles for the app repos
 - `security/secrets/` - Secrets Manager secrets (platform Stripe key; catering: signing provider, magic-link key)

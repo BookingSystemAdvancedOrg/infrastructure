@@ -1,5 +1,5 @@
 # Merged by the root config.tf (local.feature_wiring) into lambda releases,
-# the tenant-context policy and the API Gateway integrations (CONTRACTS.md 12.2).
+# the tenant-context policy and the API Gateway integrations.
 output "wiring" {
   value = {
     lambda_releases = { for k, f in aws_lambda_function.fn : f.function_name => { alias_name = aws_lambda_alias.live[k].name } }
@@ -17,7 +17,7 @@ output "wiring" {
   }
 }
 
-# Read-only for social-posting (feature G, Run 2; OWNERSHIP.md A).
+# Read-only for social-posting (feature G).
 output "table_name" {
   description = "Meta ads table name"
   value       = aws_dynamodb_table.this.name

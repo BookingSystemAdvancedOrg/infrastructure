@@ -1,4 +1,4 @@
-# phone-agent routes (CONTRACTS.md 6.L and 12.3), created by feature-routes.tf.
+# phone-agent routes, created by feature-routes.tf.
 # Entry: { route_key = "METHOD /path", auth = "jwt" | "public" | "operator" },
 # public routes may add throttle = "public".
 #
@@ -21,7 +21,7 @@ locals {
     { route_key = "GET /locations/{locationId}/phone-agent/reservations/{reservationId}/call", auth = "jwt" },
     # L19: setup checklist progress (same Lambda, no provider calls).
     { route_key = "POST /locations/{locationId}/phone-agent/setup", auth = "jwt" },
-    # Operator routes L15-L18: Booqy Console's platform-tenants forwards them (CONTRACTS.md 9.3).
+    # Operator routes L15-L18: Booqy Console's platform-tenants forwards them.
     { route_key = "GET /platform/tenants/{tenantId}/phone-agent", auth = "operator" },
     { route_key = "PUT /platform/tenants/{tenantId}/phone-agent", auth = "operator" },
     { route_key = "GET /platform/phone-agent/settings", auth = "operator" },

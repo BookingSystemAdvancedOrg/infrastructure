@@ -40,12 +40,6 @@ variable "menu_table_name" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region - passed to the function as an environment variable"
-  type        = string
-  sensitive   = false
-}
-
 variable "catering_request_history_table_name" {
   description = "Name of the catering-request-history DynamoDB table, passed as an environment variable for the first audit entry"
   type        = string
