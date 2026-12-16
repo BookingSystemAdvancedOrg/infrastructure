@@ -27,3 +27,8 @@ output "alias_invoke_arn" {
   description = "Invoke ARN of the live alias - for API Gateway integrations"
   value       = aws_lambda_alias.live.invoke_arn
 }
+
+output "timeout" {
+  description = "Function timeout in seconds - the scheduled-job alarm window is derived from it"
+  value       = aws_lambda_function.this.timeout
+}

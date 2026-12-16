@@ -1,5 +1,4 @@
-# Routes of the twelve features (ten from Run 0, two from the Run 0 addendum;
-# CONTRACTS.md 12.3). Each feature lists
+# Routes of the twelve features. Each feature lists
 # its routes in its own <feature-id>-routes.tf; this file is the only place
 # they become API Gateway resources, so no feature edits shared routing.
 #

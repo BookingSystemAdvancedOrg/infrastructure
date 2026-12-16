@@ -1,4 +1,4 @@
-# Waitlist (waitlist/, CONTRACTS.md feature F, Run 2).
+# Waitlist (waitlist/).
 module "waitlist" {
   source                               = "./waitlist"
   environment                          = var.env

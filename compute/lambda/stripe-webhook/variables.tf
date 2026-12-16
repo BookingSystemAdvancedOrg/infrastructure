@@ -34,12 +34,6 @@ variable "payment_delinquency_table_name" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "stripe_webhook_secret_arn" {
   description = "ARN of the Secrets Manager secret holding this endpoint's Stripe signing secret (whsec_...) - created and filled by payments/stripe; the handler verifies the Stripe-Signature header against it"
   type        = string

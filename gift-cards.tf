@@ -1,4 +1,4 @@
-# Gift cards (gift-cards/, CONTRACTS.md feature E, Run 2).
+# Gift cards (gift-cards/).
 module "gift_cards" {
   source                    = "./gift-cards"
   environment               = var.env

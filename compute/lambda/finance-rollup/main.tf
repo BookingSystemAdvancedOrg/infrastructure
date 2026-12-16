@@ -46,22 +46,21 @@ resource "aws_lambda_function" "this" {
 
   environment {
     variables = {
-      ENVIRONMENT             = var.environment
-      FINANCE_TABLE_NAME      = var.finance_table_name
-      TENANT_TABLE_NAME       = var.tenant_table_name
-      TENANT_LIST_INDEX_NAME  = "GSI1"
-      LOCATION_TABLE_NAME     = var.location_table_name
-      RESERVATION_TABLE_NAME  = var.reservation_table_name
-      ORDER_TABLE_NAME        = var.order_table_name
-      LAMBDA_LOG_GROUP_PREFIX = "/aws/lambda/${var.environment == "prod" ? "" : "${var.environment}-"}"
-      LAMBDA_LOG_GROUPS       = jsonencode(var.log_group_names)
-      COST_DAYS               = "7"
-      USAGE_DAYS              = "3"
-      COST_CLOSE_DAY          = "10"
-      COST_ALLOCATION         = jsonencode(var.cost_allocation)
-      ALERT_TOPIC_ARN         = var.alert_topic_arn
-      AWS_INVOICE_ACCOUNT_ID  = var.aws_invoice_account_id
-      AWS_INVOICE_ROLE_ARN    = var.aws_invoice_role_arn
+      ENVIRONMENT            = var.environment
+      FINANCE_TABLE_NAME     = var.finance_table_name
+      TENANT_TABLE_NAME      = var.tenant_table_name
+      TENANT_LIST_INDEX_NAME = "GSI1"
+      LOCATION_TABLE_NAME    = var.location_table_name
+      RESERVATION_TABLE_NAME = var.reservation_table_name
+      ORDER_TABLE_NAME       = var.order_table_name
+      LAMBDA_LOG_GROUPS      = jsonencode(var.log_group_names)
+      COST_DAYS              = "7"
+      USAGE_DAYS             = "3"
+      COST_CLOSE_DAY         = "10"
+      COST_ALLOCATION        = jsonencode(var.cost_allocation)
+      ALERT_TOPIC_ARN        = var.alert_topic_arn
+      AWS_INVOICE_ACCOUNT_ID = var.aws_invoice_account_id
+      AWS_INVOICE_ROLE_ARN   = var.aws_invoice_role_arn
     }
   }
 

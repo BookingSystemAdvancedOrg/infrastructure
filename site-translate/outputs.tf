@@ -1,5 +1,5 @@
 # Merged by the root config.tf (local.feature_wiring) into lambda releases
-# and the API Gateway integrations (CONTRACTS.md 12.2). Public route, no
+# and the API Gateway integrations. Public route, no
 # tenant JWT and no {locationId}: not in tenant_aware or staff_check roles
 # (the function resolves the site itself from the trusted viewer host).
 output "wiring" {

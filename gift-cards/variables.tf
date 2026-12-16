@@ -46,7 +46,7 @@ variable "request_guard_table_arn" {
 }
 
 variable "notification_function_arn" {
-  description = "notification live alias ARN (code email, CONTRACTS.md 9.4)"
+  description = "notification live alias ARN (code email)"
   type        = string
 }
 

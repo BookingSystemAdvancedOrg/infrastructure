@@ -178,13 +178,8 @@ resource "aws_iam_role_policy" "notification_invoke" {
 
 # Scoped to exactly this function's own log group - not logs:* on everything.
 #
-# No logs:CreateLogGroup - the log group is expected to be provisioned
-# explicitly alongside this Lambda's function resource (same pattern as
-# compute/lambda/activate-layout-version), with a real retention period
-# instead of CloudWatch's "never expire" default. Until that function
-# module exists, this role has no way to create its own log group -
-# deploying this Lambda without one first means it can't write any logs
-# at all.
+# No logs:CreateLogGroup: the function module creates the log group with an
+# explicit retention period.
 resource "aws_iam_role_policy" "logs" {
   name = "cloudwatch-logs"
   role = aws_iam_role.this.id

@@ -1,4 +1,4 @@
-# meta-ads routes (CONTRACTS.md 6.A and 12.3), created by feature-routes.tf.
+# meta-ads routes, created by feature-routes.tf.
 # Entry: { route_key = "METHOD /path", auth = "jwt" | "public" | "operator" },
 # public routes may add throttle = "public".
 locals {
@@ -16,7 +16,7 @@ locals {
     { route_key = "POST /locations/{locationId}/meta-ads/campaigns/{campaignId}/activate", auth = "jwt" },
     { route_key = "POST /locations/{locationId}/meta-ads/campaigns/{campaignId}/pause", auth = "jwt" },
     { route_key = "GET /locations/{locationId}/meta-ads/insights", auth = "jwt" },
-    # Operator routes A14-A17: Booqy Console's platform-tenants forwards them (CONTRACTS.md 9.3).
+    # Operator routes A14-A17: Booqy Console's platform-tenants forwards them.
     { route_key = "GET /platform/meta-ads/settings", auth = "operator" },
     { route_key = "PUT /platform/meta-ads/settings", auth = "operator" },
     { route_key = "PUT /platform/tenants/{tenantId}/meta-ads", auth = "operator" },

@@ -151,7 +151,7 @@ variable "plans" {
     price_sek     = number
     limits        = optional(map(number), {})
   }))
-  description = "Plan catalog (packages you sell). A tenant's limits are copied from its plan when the plan is assigned and can be overridden per tenant from the platform dashboard - no deploy either way. Feature keys: reservations, ordering, catering, marketing (visit statistics and email campaigns to guests who opted in); metaAds, guestCrm, googleBusiness, giftCards, waitlist, socialPosting, personalliggare, accountingSync, dishMargin, events, phoneAgent (the Run 0 and Run 0 addendum features, false until each ships). limits: numeric plan limits, phoneAgentMinutesPerMonth (0-100000), missing = 0. price_sek: the monthly price excluding VAT (SMS included), invoiced in advance on the 1st for that calendar month through Stripe on the platform account; a changed price applies to customers on the plan's price from the next billing period (a customer's own price is not affected). \"free\" is reserved: Booqy Console's Free plan (no charge, growth's features) is derived from growth, not listed here."
+  description = "Plan catalog (packages you sell). A tenant's limits are copied from its plan when the plan is assigned and can be overridden per tenant from the platform dashboard - no deploy either way. Feature keys: reservations, ordering, catering, marketing (visit statistics and email campaigns to guests who opted in); metaAds, guestCrm, googleBusiness, giftCards, waitlist, socialPosting, personalliggare, accountingSync, dishMargin, events, phoneAgent (false until each ships). limits: numeric plan limits, phoneAgentMinutesPerMonth (0-100000), missing = 0. price_sek: the monthly price excluding VAT (SMS included), invoiced in advance on the 1st for that calendar month through Stripe on the platform account; a changed price applies to customers on the plan's price from the next billing period (a customer's own price is not affected). \"free\" is reserved: Booqy Console's Free plan (no charge, growth's features) is derived from growth, not listed here."
   sensitive   = false
   default = {
     starter = {
@@ -188,10 +188,9 @@ variable "plans" {
   }
 }
 
-# Phone agent prices (Run 0 addendum, ADR-L 10). 0 = no invoice line: the
+# Phone agent prices (ADR-L 10). 0 = no invoice line: the
 # invoicing run skips 0-priced lines (like SMS), so nothing is billed until
-# the owner sets them. Read by platform-tenants (BILLING_PHONE_AGENT_*) from
-# Run 2; [NEEDS YOUR OK] on the values.
+# the owner sets them. Read by platform-tenants (BILLING_PHONE_AGENT_*).
 variable "phone_agent_location_price_sek" {
   type        = number
   description = "Monthly price excluding VAT per location with the phone agent enabled (BILLING_PHONE_AGENT_LOCATION_PRICE_SEK). Whole SEK, 0 = not invoiced."

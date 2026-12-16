@@ -1,4 +1,4 @@
-# Guest CRM (feature C, ADR-C, CONTRACTS.md 4, 6.C, 9): one guest profile per
+# Guest CRM (feature C, ADR-C): one guest profile per
 # guest per restaurant, keyed by hashed contact identifiers. Application:
 # functions/guest-crm (API, hooks, rebuild job), functions/guest-crm-sync
 # (reservation, order and catering-requests streams), shared/features/guest_crm.
@@ -8,8 +8,8 @@
 #                    the self-re-invoking rebuild job
 #   guest-crm-sync   three stream mappings with filter criteria, SQS DLQ
 #
-# No new access on existing roles here: the hook callers' invoke grants were
-# added in Run 0 (security/iam/feature-hooks).
+# No new access on existing roles here: the hook callers' invoke grants live
+# in security/iam/feature-hooks.
 
 data "aws_caller_identity" "current" {}
 
@@ -148,7 +148,7 @@ resource "aws_dynamodb_table" "this" {
   hash_key     = "PK"
   range_key    = "SK"
 
-  # TENANT#<t> / IDENT#, PROFILE#, HIST#, SEGMENT#, EXPORT#, BACKFILL (CONTRACTS.md 4)
+  # TENANT#<t> / IDENT#, PROFILE#, HIST#, SEGMENT#, EXPORT#, BACKFILL
   attribute {
     name = "PK"
     type = "S"

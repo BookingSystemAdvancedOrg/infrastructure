@@ -40,12 +40,6 @@ variable "payment_delinquency_table_name" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "failure_destination_arn" {
   description = "ARN of the scheduled-invocation DLQ (storage/sqs/dead-letter) - where Lambda sends this function's failed asynchronous (scheduled) invocations"
   type        = string

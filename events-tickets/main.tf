@@ -1,16 +1,16 @@
-# Events and tickets (feature K, ADR-K, CONTRACTS.md 4, 6.K, 9, 11): events with
-# occurrences and ticket types, prepaid checkout on the restaurant's connected
-# Stripe account, QR scanning and guest list, gift transfer, refunds and mass
-# refund. Application: functions/events-tickets (JWT K1-K14, public K15-K22,
+# Events and tickets (feature K, ADR-K): events with occurrences and ticket
+# types, prepaid checkout on the restaurant's connected Stripe account, QR
+# scanning and guest list, gift transfer, refunds and mass refund.
+# Application: functions/events-tickets (JWT K1-K14, public K15-K22,
 # hooks stripe.event, accounting.events, insights.events, privacy.*,
 # tenant.purge, the 5-minute sweep and the nightly clean-up),
 # shared/features/events_tickets.
 #
 # All access is on the NEW role. The callers' invoke grants on
 # events-tickets:live (stripe-webhook, accounting, insights, guest-privacy,
-# tenant-purge) exist since the Run 0 addendum (security/iam/feature-hooks);
-# no existing role changes here. Not in this run (so no IAM for them): table
-# pick (reservation tables), Wallet pass secrets, event images (menu bucket).
+# tenant-purge) live in security/iam/feature-hooks; no existing role changes
+# here. Not built yet (so no IAM for them): table pick (reservation tables),
+# Wallet pass secrets, event images (menu bucket).
 
 data "aws_caller_identity" "current" {}
 

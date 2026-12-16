@@ -1,5 +1,5 @@
 # Merged by the root config.tf (local.feature_wiring) into lambda releases,
-# the tenant-context policy and the API Gateway integrations (CONTRACTS.md 12.2).
+# the tenant-context policy and the API Gateway integrations.
 # Not in staff_check_role_names: the routes take no {locationId} (owner only).
 output "wiring" {
   value = {

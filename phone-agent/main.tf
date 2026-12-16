@@ -1,4 +1,4 @@
-# AI phone booking agent (feature L, ADR-L, CONTRACTS.md 4, 5, 6.L, 9, 11, 13, 14).
+# AI phone booking agent (feature L, ADR-L).
 # Off by default (entitlement `phoneAgent`); voice, telephony and the agent
 # model are simulators unless var.voice_client / var.telephony_client /
 # var.agent_model_client say "real" (refused in prod at runtime).
@@ -11,8 +11,8 @@
 #
 # All access below is on NEW roles. No existing role, permissions boundary,
 # OIDC role, Cognito, CloudFront or KMS key is changed; the hook callers'
-# invoke grants on phone-agent:live exist since the Run 0 addendum
-# (CONTRACTS.md 14 rows 11, 12, 16). Call-outs (new roles touching existing
+# invoke grants on phone-agent:live live in security/iam/feature-hooks.
+# Call-outs (new roles touching existing
 # resources): invoke on existing functions' `live` aliases (the agent's
 # tools), Put/Delete on the user table limited to `USER#agent:*`, Get/Put on
 # the tenant table limited to `PLATFORM#PHONE_AGENT`, Query on the user
@@ -262,7 +262,7 @@ resource "aws_dynamodb_table" "this" {
   range_key    = "SK"
 
   # TENANT#<t> / CONFIG, LOC#<l>#CONFIG, NUMBER#<e164>, CALL#<day>#<callId>[#T#<seq>],
-  # CALLBACK#<id>, USAGE#<periodEnd>, SIM#<sessionId> (CONTRACTS.md 4)
+  # CALLBACK#<id>, USAGE#<periodEnd>, SIM#<sessionId>
   attribute {
     name = "PK"
     type = "S"
