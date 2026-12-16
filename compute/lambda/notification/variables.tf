@@ -28,12 +28,6 @@ variable "admin_dashboard_url" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "customer_site_url" {
   description = "Base URL of the customer front-end (public CloudFront distribution), e.g. https://<distribution_domain_name> - base of the magic links in catering customer emails"
   type        = string

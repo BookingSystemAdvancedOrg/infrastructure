@@ -34,12 +34,6 @@ variable "expire_layout_version_function_arn" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "tenant_table_name" {
   description = "Name of the tenant DynamoDB table - read by the shared tenant-context check (tenant status, plan features, Stripe account, sender)"
   type        = string

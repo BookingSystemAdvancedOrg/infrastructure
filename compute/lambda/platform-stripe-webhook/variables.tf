@@ -46,12 +46,6 @@ variable "stripe_api_version" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "finance_table_name" {
   description = "The finance table the /billing events write invoices and revenue to, passed as an environment variable"
   type        = string

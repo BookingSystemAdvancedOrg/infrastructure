@@ -1351,7 +1351,6 @@ module "activate_layout_version_fn" {
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
   scheduler_invoke_role_arn            = module.scheduler_invoke_expire_layout_version_role.role_arn
   expire_layout_version_function_arn   = module.expire_layout_version_fn.alias_arn
-  region                               = var.aws_region
   tenant_table_name                    = module.tenant.table_name
   location_table_name                  = module.location.table_name
   location_id_index_name               = module.location.location_id_index_name
@@ -1363,7 +1362,6 @@ module "expire_layout_version_fn" {
   role_arn                             = module.expire_layout_version_role.role_arn
   ecr_repository_url                   = module.expire_layout_version_ecr.expire_layout_version_ecr_repository_url
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
-  region                               = var.aws_region
   failure_destination_arn              = module.dead_letter.scheduled_invocation_dlq_arn
   tenant_table_name                    = module.tenant.table_name
   location_table_name                  = module.location.table_name
@@ -1378,7 +1376,6 @@ module "block_table_fn" {
   user_table_name                      = module.user.table_name
   slot_occupancy_table_name            = module.slot_occupancy.table_name
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
-  region                               = var.aws_region
   tenant_table_name                    = module.tenant.table_name
   location_id_index_name               = module.location.location_id_index_name
 }
@@ -1391,7 +1388,6 @@ module "cancel_reservation_fn" {
   slot_occupancy_table_name       = module.slot_occupancy.table_name
   reservation_table_name          = module.reservation.table_name
   stripe_secret_arn               = module.platform_secrets.stripe_secret_arn
-  region                          = var.aws_region
   tenant_table_name               = module.tenant.table_name
   location_id_index_name          = module.location.location_id_index_name
   reservation_link_key_secret_arn = module.reservation_secrets.link_signing_key_secret_arn
@@ -1403,7 +1399,6 @@ module "create_location_fn" {
   role_arn               = module.create_location_role.role_arn
   ecr_repository_url     = module.create_location_ecr.create_location_ecr_repository_url
   location_table_name    = module.location.table_name
-  region                 = var.aws_region
   tenant_table_name      = module.tenant.table_name
   location_id_index_name = module.location.location_id_index_name
 }
@@ -1420,7 +1415,6 @@ module "create_pending_reservation_fn" {
   user_table_name                      = module.user.table_name
   payment_delinquency_table_name       = module.payment_delinquency.table_name
   stripe_secret_arn                    = module.platform_secrets.stripe_secret_arn
-  region                               = var.aws_region
   tenant_table_name                    = module.tenant.table_name
   location_id_index_name               = module.location.location_id_index_name
   reservation_link_key_secret_arn      = module.reservation_secrets.link_signing_key_secret_arn
@@ -1445,7 +1439,6 @@ module "get_availability_fn" {
   location_table_name                  = module.location.table_name
   slot_occupancy_table_name            = module.slot_occupancy.table_name
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
-  region                               = var.aws_region
   tenant_table_name                    = module.tenant.table_name
   location_id_index_name               = module.location.location_id_index_name
   tenant_user_pool_id                  = module.cognito.user_pool_id
@@ -1457,7 +1450,6 @@ module "get_location_fn" {
   role_arn               = module.get_location_role.role_arn
   ecr_repository_url     = module.get_location_ecr.get_location_ecr_repository_url
   location_table_name    = module.location.table_name
-  region                 = var.aws_region
   tenant_table_name      = module.tenant.table_name
   user_table_name        = module.user.table_name
   location_id_index_name = module.location.location_id_index_name
@@ -1468,7 +1460,6 @@ module "get_menu_fn" {
   role_arn               = module.get_menu_role.role_arn
   ecr_repository_url     = module.get_menu_ecr.get_menu_ecr_repository_url
   menu_table_name        = module.menu.table_name
-  region                 = var.aws_region
   tenant_table_name      = module.tenant.table_name
   user_table_name        = module.user.table_name
   location_table_name    = module.location.table_name
@@ -1481,7 +1472,6 @@ module "get_reservation_fn" {
   ecr_repository_url              = module.get_reservation_ecr.get_reservation_ecr_repository_url
   reservation_table_name          = module.reservation.table_name
   user_table_name                 = module.user.table_name
-  region                          = var.aws_region
   tenant_table_name               = module.tenant.table_name
   location_table_name             = module.location.table_name
   location_id_index_name          = module.location.location_id_index_name
@@ -1495,7 +1485,6 @@ module "get_order_fn" {
   role_arn                        = module.get_order_role.role_arn
   ecr_repository_url              = module.get_order_ecr.get_order_ecr_repository_url
   order_table_name                = module.order.table_name
-  region                          = var.aws_region
   tenant_table_name               = module.tenant.table_name
   location_table_name             = module.location.table_name
   location_id_index_name          = module.location.location_id_index_name
@@ -1513,7 +1502,6 @@ module "payment_intent_fn" {
   menu_table_name                 = module.menu.table_name
   stripe_secret_arn               = module.platform_secrets.stripe_secret_arn
   stripe_api_version              = var.stripe_api_version
-  region                          = var.aws_region
   tenant_table_name               = module.tenant.table_name
   location_table_name             = module.location.table_name
   location_id_index_name          = module.location.location_id_index_name
@@ -1533,7 +1521,6 @@ module "list_layout_version_fn" {
   role_arn                             = module.list_layout_version_role.role_arn
   ecr_repository_url                   = module.list_layout_version_ecr.list_layout_version_ecr_repository_url
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
-  region                               = var.aws_region
   tenant_table_name                    = module.tenant.table_name
   user_table_name                      = module.user.table_name
   location_table_name                  = module.location.table_name
@@ -1549,7 +1536,6 @@ module "manage_auth_fn" {
   cognito_user_pool_id     = module.cognito.user_pool_id
   cognito_client_id        = module.cognito.user_pool_client_id
   cognito_client_secret    = module.cognito.user_pool_client_secret
-  region                   = var.aws_region
   request_guard_table_name = module.request_guard.table_name
   cloudfront_edge_secret   = random_password.cloudfront_edge.result
   # Refresh cookie lifetime = the app client's refresh token validity.
@@ -1564,7 +1550,6 @@ module "manage_layout_element_fn" {
   role_arn                       = module.manage_layout_element_role.role_arn
   ecr_repository_url             = module.manage_layout_element_ecr.manage_layout_element_ecr_repository_url
   live_layout_element_table_name = module.live_layout_element.table_name
-  region                         = var.aws_region
   tenant_table_name              = module.tenant.table_name
   user_table_name                = module.user.table_name
   location_table_name            = module.location.table_name
@@ -1576,7 +1561,6 @@ module "manage_menu_fn" {
   role_arn               = module.manage_menu_role.role_arn
   ecr_repository_url     = module.manage_menu_ecr.manage_menu_ecr_repository_url
   menu_table_name        = module.menu.table_name
-  region                 = var.aws_region
   tenant_table_name      = module.tenant.table_name
   user_table_name        = module.user.table_name
   location_table_name    = module.location.table_name
@@ -1589,7 +1573,6 @@ module "manage_order_fn" {
   ecr_repository_url              = module.manage_order_ecr.manage_order_ecr_repository_url
   order_table_name                = module.order.table_name
   user_table_name                 = module.user.table_name
-  region                          = var.aws_region
   tenant_table_name               = module.tenant.table_name
   location_table_name             = module.location.table_name
   location_id_index_name          = module.location.location_id_index_name
@@ -1621,7 +1604,6 @@ module "manage_user_fn" {
   user_table_name        = module.user.table_name
   user_tenant_index_name = module.user.tenant_index_name
   cognito_user_pool_id   = module.cognito.user_pool_id
-  region                 = var.aws_region
   tenant_table_name      = module.tenant.table_name
   location_table_name    = module.location.table_name
   location_id_index_name = module.location.location_id_index_name
@@ -1639,7 +1621,6 @@ module "mark_arrived_fn" {
   slot_occupancy_table_name            = module.slot_occupancy.table_name
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
   user_table_name                      = module.user.table_name
-  region                               = var.aws_region
   tenant_table_name                    = module.tenant.table_name
   location_table_name                  = module.location.table_name
   location_id_index_name               = module.location.location_id_index_name
@@ -1659,7 +1640,6 @@ module "no_show_check_fn" {
   slot_occupancy_table_name      = module.slot_occupancy.table_name
   reservation_table_name         = module.reservation.table_name
   payment_delinquency_table_name = module.payment_delinquency.table_name
-  region                         = var.aws_region
   failure_destination_arn        = module.dead_letter.scheduled_invocation_dlq_arn
   tenant_table_name              = module.tenant.table_name
   location_id_index_name         = module.location.location_id_index_name
@@ -1672,7 +1652,6 @@ module "notification_fn" {
   ecr_repository_url     = module.notification_ecr.notification_ecr_repository_url
   no_reply_email_address = local.no_reply_email
   admin_dashboard_url    = local.admin_app_url
-  region                 = var.aws_region
 
   customer_site_url                    = local.customer_site_url
   site_domain                          = local.site_domain
@@ -1694,7 +1673,6 @@ module "pre_signed_url_fn" {
   role_arn                = module.pre_signed_url_role.role_arn
   ecr_repository_url      = module.pre_signed_url_ecr.pre_signed_url_ecr_repository_url
   menu_images_bucket_name = module.menu_image.bucket_name
-  region                  = var.aws_region
   tenant_table_name       = module.tenant.table_name
   location_table_name     = module.location.table_name
   location_id_index_name  = module.location.location_id_index_name
@@ -1706,7 +1684,6 @@ module "publish_layout_fn" {
   ecr_repository_url                   = module.publish_layout_ecr.publish_layout_ecr_repository_url
   live_layout_element_table_name       = module.live_layout_element.table_name
   published_layout_snapshot_table_name = module.published_layout_snapshot.table_name
-  region                               = var.aws_region
   tenant_table_name                    = module.tenant.table_name
   location_table_name                  = module.location.table_name
   location_id_index_name               = module.location.location_id_index_name
@@ -1719,7 +1696,6 @@ module "stripe_webhook_fn" {
   location_table_name            = module.location.table_name
   reservation_table_name         = module.reservation.table_name
   payment_delinquency_table_name = module.payment_delinquency.table_name
-  region                         = var.aws_region
   stripe_webhook_secret_arn      = module.stripe_webhooks.reservation_webhook_secret_arn
   stripe_secret_arn              = module.platform_secrets.stripe_secret_arn
   tenant_table_name              = module.tenant.table_name
@@ -1731,7 +1707,6 @@ module "webhook_payment_intent_fn" {
   role_arn                        = module.webhook_payment_intent_role.role_arn
   ecr_repository_url              = module.webhook_payment_intent_ecr.webhook_payment_intent_ecr_repository_url
   order_table_name                = module.order.table_name
-  region                          = var.aws_region
   order_stripe_webhook_secret_arn = module.stripe_webhooks.order_webhook_secret_arn
   stripe_secret_arn               = module.platform_secrets.stripe_secret_arn
   stripe_api_version              = var.stripe_api_version
@@ -1746,7 +1721,6 @@ module "catering_settings_fn" {
   ecr_repository_url       = module.catering_settings_ecr.catering_settings_ecr_repository_url
   location_table_name      = module.location.table_name
   catering_menu_table_name = module.catering_menu.table_name
-  region                   = var.aws_region
   tenant_table_name        = module.tenant.table_name
   location_id_index_name   = module.location.location_id_index_name
 }
@@ -1756,7 +1730,6 @@ module "catering_discount_tiers_fn" {
   role_arn                           = module.catering_discount_tiers_role.role_arn
   ecr_repository_url                 = module.catering_discount_tiers_ecr.catering_discount_tiers_ecr_repository_url
   catering_discount_tiers_table_name = module.catering_discount_tiers.table_name
-  region                             = var.aws_region
   tenant_table_name                  = module.tenant.table_name
   location_table_name                = module.location.table_name
   location_id_index_name             = module.location.location_id_index_name
@@ -1772,7 +1745,6 @@ module "catering_requests_fn" {
   catering_discount_tiers_table_name = module.catering_discount_tiers.table_name
   menu_table_name                    = module.menu.table_name
   catering_menu_table_name           = module.catering_menu.table_name
-  region                             = var.aws_region
 
   catering_request_history_table_name = module.catering_request_history.table_name
   link_signing_key_secret_arn         = module.catering_secrets.link_signing_key_secret_arn
@@ -1801,7 +1773,6 @@ module "catering_offer_fn" {
   document_function_name              = "${module.catering_document_fn.function_name}:${module.catering_document_fn.alias_name}"
   stripe_secret_arn                   = module.platform_secrets.stripe_secret_arn
   stripe_api_version                  = var.stripe_api_version
-  region                              = var.aws_region
   tenant_table_name                   = module.tenant.table_name
   location_id_index_name              = module.location.location_id_index_name
   user_table_name                     = module.user.table_name
@@ -1832,7 +1803,6 @@ module "catering_customer_fn" {
   customer_site_url                   = local.customer_site_url
   site_domain                         = local.site_domain
   signing_webhook_url                 = local.catering_signing_webhook_url
-  region                              = var.aws_region
   tenant_table_name                   = module.tenant.table_name
   location_id_index_name              = module.location.location_id_index_name
   cloudfront_edge_secret              = random_password.cloudfront_edge.result
@@ -1849,7 +1819,6 @@ module "catering_signing_webhook_fn" {
   catering_request_history_table_name = module.catering_request_history.table_name
   catering_documents_bucket_name      = module.catering_documents.bucket_name
   signing_provider_secret_arn         = module.catering_secrets.signing_provider_secret_arn
-  region                              = var.aws_region
   tenant_table_name                   = module.tenant.table_name
   location_table_name                 = module.location.table_name
   location_id_index_name              = module.location.location_id_index_name
@@ -1866,7 +1835,6 @@ module "catering_stripe_webhook_fn" {
   catering_stripe_webhook_secret_arn  = module.stripe_webhooks.catering_webhook_secret_arn
   stripe_secret_arn                   = module.platform_secrets.stripe_secret_arn
   stripe_api_version                  = var.stripe_api_version
-  region                              = var.aws_region
   tenant_table_name                   = module.tenant.table_name
   location_table_name                 = module.location.table_name
   location_id_index_name              = module.location.location_id_index_name
@@ -1879,7 +1847,6 @@ module "catering_document_fn" {
   catering_request_history_table_name = module.catering_request_history.table_name
   location_table_name                 = module.location.table_name
   catering_documents_bucket_name      = module.catering_documents.bucket_name
-  region                              = var.aws_region
   tenant_table_name                   = module.tenant.table_name
   location_id_index_name              = module.location.location_id_index_name
 }
@@ -1897,7 +1864,6 @@ module "catering_lifecycle_fn" {
   schedule_group_name                 = module.scheduler_invoke_catering_lifecycle_role.schedule_group_name
   scheduler_invoke_role_arn           = module.scheduler_invoke_catering_lifecycle_role.role_arn
   scheduler_dlq_arn                   = module.dead_letter.scheduled_invocation_dlq_arn
-  region                              = var.aws_region
   failure_destination_arn             = module.dead_letter.scheduled_invocation_dlq_arn
   tenant_table_name                   = module.tenant.table_name
   location_id_index_name              = module.location.location_id_index_name
@@ -1923,7 +1889,6 @@ module "dlq_replay_fn" {
   alert_topic_arn           = module.alerts.topic_arn
   scheduler_invoke_role_arn = module.scheduler_invoke_dlq_replay_role.role_arn
   replay_interval_minutes   = var.dlq_replay_interval_minutes
-  region                    = var.aws_region
 }
 
 # --- Platform / tenant control plane Lambdas -----------------------------------
@@ -1978,7 +1943,6 @@ module "platform_tenants_fn" {
   tenant_domain_cname_target         = local.tenant_domain_cname_target
   admin_app_url                      = local.admin_app_url
   platform_admin_app_url             = local.platform_admin_app_url
-  region                             = var.aws_region
   operator_user_pool_id              = module.cognito_platform.user_pool_id
   operator_group_name                = module.cognito_platform.admin_group_name
   operator_owner_group_name          = module.cognito_platform.owner_group_name
@@ -2094,7 +2058,6 @@ module "tenant_account_fn" {
   stripe_secret_arn      = module.platform_secrets.stripe_secret_arn
   stripe_api_version     = var.stripe_api_version
   admin_app_url          = local.admin_app_url
-  region                 = var.aws_region
   location_id_index_name = module.location.location_id_index_name
 
   billing_days_until_due         = var.billing_days_until_due
@@ -2110,7 +2073,6 @@ module "tenant_site_config_fn" {
   location_table_name    = module.location.table_name
   waf_integration_url    = local.sites_waf_integration_url
   stripe_publishable_key = var.stripe_publishable_key
-  region                 = var.aws_region
   location_id_index_name = module.location.location_id_index_name
 }
 module "reservation_reminders_fn" {
@@ -2138,7 +2100,6 @@ module "platform_stripe_webhook_fn" {
   billing_webhook_secret_arn = module.stripe_webhooks.platform_billing_webhook_secret_arn
   stripe_secret_arn          = module.platform_secrets.stripe_secret_arn
   stripe_api_version         = var.stripe_api_version
-  region                     = var.aws_region
   finance_table_name         = module.finance.table_name
   alert_topic_arn            = module.alerts.topic_arn
   platform_admin_app_url     = local.platform_admin_app_url

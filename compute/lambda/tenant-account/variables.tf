@@ -52,12 +52,6 @@ variable "admin_app_url" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "location_id_index_name" {
   description = "Name of the location table's locationId GSI - resolves a {locationId} from the URL to its tenant"
   type        = string

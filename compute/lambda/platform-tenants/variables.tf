@@ -118,12 +118,6 @@ variable "platform_admin_app_url" {
   sensitive   = false
 }
 
-variable "region" {
-  description = "AWS region this Lambda's log group, ECR repository, and image push target live in"
-  type        = string
-  sensitive   = false
-}
-
 variable "operator_user_pool_id" {
   description = "ID of the operator user pool - the Operators page manages its accounts"
   type        = string
