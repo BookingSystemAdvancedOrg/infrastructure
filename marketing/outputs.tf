@@ -37,3 +37,8 @@ output "configuration_set_arn" {
   description = "Marketing SES configuration set ARN"
   value       = aws_sesv2_configuration_set.marketing.arn
 }
+
+output "function_timeouts" {
+  description = "Timeout in seconds per marketing function - the scheduled-job alarm window is derived from it"
+  value       = { for k, f in aws_lambda_function.fn : k => f.timeout }
+}
