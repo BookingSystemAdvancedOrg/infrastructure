@@ -1,4 +1,4 @@
-# Site builder (site-builder/, CONTRACTS.md feature B, Run 1).
+# Site builder (site-builder/).
 module "site_builder" {
   source                   = "./site-builder"
   environment              = var.env

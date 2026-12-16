@@ -124,7 +124,7 @@ variable "phone_card_page" {
 }
 
 variable "notification_function_arn" {
-  description = "Alias ARN of notification:live, invoked RequestResponse to text a staff phone booking's card link (CONTRACTS.md 9.4)"
+  description = "Alias ARN of notification:live, invoked RequestResponse to text a staff phone booking's card link"
   type        = string
   sensitive   = false
 }

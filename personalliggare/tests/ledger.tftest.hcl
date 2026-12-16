@@ -3,7 +3,7 @@
 # an offline AWS provider with overridden resources (no AWS account, nothing created):
 #   terraform -chdir=personalliggare init -backend=false && terraform -chdir=personalliggare test
 # The real effect (Lambda role refused, TTL deletes still allowed) is
-# unverified until it runs in AWS (STATUS.md).
+# unverified until it runs in AWS.
 
 # A real (offline) provider instead of mock_provider: mock providers refuse any
 # ephemeral resource in the configuration (the pepper module has one), even

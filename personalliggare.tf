@@ -1,4 +1,4 @@
-# Personalliggare (personalliggare/, CONTRACTS.md feature H, Run 2).
+# Personalliggare (personalliggare/).
 # NEEDS LEGAL REVIEW before the entitlement is turned on for any tenant.
 module "personalliggare" {
   source                 = "./personalliggare"

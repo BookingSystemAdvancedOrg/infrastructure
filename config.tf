@@ -12,8 +12,7 @@ terraform {
       source  = "lukasaron/stripe"
       version = "~> 3.0"
     }
-    # Zips the infra-owned Lambdas that ship from this repo
-    # (compute/lambda/pre-token-generation)
+    # Zips the Lambdas whose code lives in this repo
     archive = {
       source  = "hashicorp/archive"
       version = "~> 2.7"
@@ -32,8 +31,9 @@ provider "aws" {
   region = var.aws_region
 }
 
-# ACM certificates for CloudFront MUST be in us-east-1 - AWS hard requirement
-# Only the acm module uses this alias via providers = { aws = aws.us_east_1 }
+# us-east-1 resources (ACM for CloudFront, CLOUDFRONT-scope WAF, CloudFront
+# alarms): AWS only accepts these there. Modules opt in with
+# providers = { aws.us_east_1 = aws.us_east_1 }.
 provider "aws" {
   alias  = "us_east_1"
   region = "us-east-1"
@@ -919,8 +919,8 @@ module "tenant_context_policy" {
   }, local.feature_staff_check_role_names)
 }
 
-# Feature hooks (CONTRACTS.md 9 and 14): existing callers may invoke the
-# feature API Lambdas' live aliases. IAM change: owner to approve (Run 0).
+# Feature hooks: existing callers may invoke the
+# feature API Lambdas' live aliases.
 module "feature_hooks" {
   source      = "./security/iam/feature-hooks"
   environment = var.env
@@ -1108,7 +1108,7 @@ module "accounting_ecr" {
   environment = var.env
   function    = "accounting"
 }
-# Run 0 feature functions (CONTRACTS.md 12.2): created ahead so CI's
+# Feature functions: created ahead so CI's
 # bootstrap pushes their placeholder images; same repository settings.
 module "meta_ads_ecr" {
   source      = "./storage/ecr/function"
@@ -1187,7 +1187,7 @@ module "dish_margin_ecr" {
   environment = var.env
   function    = "dish-margin"
 }
-# Run 0 addendum feature functions (features K and L, CONTRACTS.md 12.2).
+# Feature functions for events-tickets and phone-agent (features K and L).
 module "events_tickets_ecr" {
   source      = "./storage/ecr/function"
   environment = var.env
@@ -2314,7 +2314,7 @@ module "api_gateway" {
   # Accounting export (accounting.tf, network/api-gateway/accounting-routes.tf)
   accounting_function_name = module.accounting.function_name
   accounting_invoke_arn    = module.accounting.alias_invoke_arn
-  # Run 0 features (network/api-gateway/feature-routes.tf)
+  # Feature routes (network/api-gateway/feature-routes.tf)
   feature_integrations = local.feature_api_integrations
 }
 
@@ -2510,10 +2510,8 @@ locals {
     accounting                 = module.accounting.role_name
   }, local.feature_tenant_aware_role_names)
 
-  # The twelve feature modules (<feature-id>.tf: ten from Run 0, two from the
-  # Run 0 addendum) report what they add to
-  # the shared wiring above and to the API (CONTRACTS.md 12.2); empty until
-  # a feature has functions.
+  # The twelve feature modules (<feature-id>.tf) report what they add to
+  # the shared wiring above and to the API; empty until a feature has functions.
   feature_wiring = [
     module.meta_ads.wiring,
     module.site_builder.wiring,

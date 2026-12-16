@@ -1,4 +1,4 @@
-# Site builder B1 (feature B, ADR-B, CONTRACTS.md 4, 6.B, 7): draft, immutable
+# Site builder B1 (feature B, ADR-B): draft, immutable
 # versions, published pointer; publish = validate + contrast + pre-render to
 # S3 + pointer swap; one-click rollback. Application: functions/site-builder
 # (API B1-B8, Validate/Promote/MarkFailed tasks, tenant.purge) and the Node
@@ -83,7 +83,7 @@ locals {
         Condition = { StringLike = { "s3:prefix" = ["sites/*"] } }
       },
       {
-        # The one attribute this feature writes on an existing row (CONTRACTS.md 4):
+        # The one attribute this feature writes on an existing row:
         # PROFILE.site = {mode, version}, read by tenant-site-config.
         Sid      = "MirrorSiteOnTenantProfile"
         Effect   = "Allow"
@@ -141,7 +141,7 @@ resource "aws_dynamodb_table" "this" {
   hash_key     = "PK"
   range_key    = "SK"
 
-  # TENANT#<t> / SITE, DRAFT, VERSION#<n:06d>, PUBLISHED, PUBLISH#, PREVIEW#, AIUSE#, AIPROP#, CUSTOM# (CONTRACTS.md 4)
+  # TENANT#<t> / SITE, DRAFT, VERSION#<n:06d>, PUBLISHED, PUBLISH#, PREVIEW#, AIUSE#, AIPROP#, CUSTOM#
   attribute {
     name = "PK"
     type = "S"

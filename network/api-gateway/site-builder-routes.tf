@@ -1,7 +1,6 @@
-# site-builder routes (CONTRACTS.md 6.B and 12.3), created by feature-routes.tf.
+# site-builder routes, created by feature-routes.tf.
 # Entry: { route_key = "METHOD /path", auth = "jwt" | "public" | "operator" },
 # public routes may add throttle = "public".
-# B9-B13 (AI edits, custom-code tier) are added with B2 in Run 2.
 locals {
   site_builder_routes = [
     { route_key = "GET /tenant/site-builder", auth = "jwt" },

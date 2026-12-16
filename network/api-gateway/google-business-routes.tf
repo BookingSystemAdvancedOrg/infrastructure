@@ -1,4 +1,4 @@
-# google-business routes (CONTRACTS.md 6.D and 12.3), created by feature-routes.tf.
+# google-business routes, created by feature-routes.tf.
 # Entry: { route_key = "METHOD /path", auth = "jwt" | "public" | "operator" },
 # public routes may add throttle = "public".
 locals {
@@ -13,7 +13,7 @@ locals {
     { route_key = "DELETE /locations/{locationId}/google-business/link", auth = "jwt" },
     { route_key = "POST /locations/{locationId}/google-business/sync", auth = "jwt" },
     { route_key = "PUT /locations/{locationId}/google-business/review-settings", auth = "jwt" },
-    # Operator route D11: Booqy Console's platform-tenants forwards it (CONTRACTS.md 9.3).
+    # Operator route D11: Booqy Console's platform-tenants forwards it.
     { route_key = "GET /platform/tenants/{tenantId}/google-business", auth = "operator" },
   ]
 }

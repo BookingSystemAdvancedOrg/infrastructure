@@ -1,5 +1,4 @@
-# Personalliggare, the electronic staff ledger (feature H, ADR-H, CONTRACTS.md
-# 4, 5, 6.H, 9). NEEDS LEGAL REVIEW before any tenant uses it; the
+# Personalliggare, the electronic staff ledger (feature H, ADR-H). NEEDS LEGAL REVIEW before any tenant uses it; the
 # entitlement `personalliggare` is false in every plan.
 # Application: functions/personalliggare (JWT routes H1-H8, hooks platform
 # (H9 export) and tenant.purge), shared/features/personalliggare.
@@ -8,8 +7,7 @@
 # append-only ledger with an explicit Deny resource policy on Update/Delete.
 # All access below is on the NEW personalliggare role; no existing role is
 # changed here (the hook callers' invoke grants on personalliggare:live,
-# platform-tenants and tenant-purge, exist since Run 0, CONTRACTS.md 14 row
-# 2 and 10). Tenant, location and user reads come from the shared
+# platform-tenants and tenant-purge, live in security/iam/feature-hooks). Tenant, location and user reads come from the shared
 # tenant-context and staff-check policies (wiring output).
 
 data "aws_caller_identity" "current" {}
@@ -81,7 +79,7 @@ resource "aws_dynamodb_table" "state" {
   range_key    = "SK"
 
   # TENANT#<t> / PERSON#<id>, USER#<sub>; LOCATION#<l> / HEAD, PRESENT#<personId>,
-  # REQ#<recordId> (CONTRACTS.md 4). Purged on offboarding (tenant.purge hook).
+  # REQ#<recordId>. Purged on offboarding (tenant.purge hook).
   attribute {
     name = "PK"
     type = "S"
@@ -156,7 +154,7 @@ resource "aws_dynamodb_table" "ledger" {
 
   # Each record expires at the end of the 2nd calendar year after it (ADR-H
   # 7, legal to confirm). UNVERIFIED: that the Deny resource policy below does
-  # not stop TTL deletes (TTL runs as the DynamoDB service); see STATUS.md.
+  # not stop TTL deletes (TTL runs as the DynamoDB service); verify in AWS.
   ttl {
     attribute_name = "ttl"
     enabled        = true
@@ -170,7 +168,7 @@ resource "aws_dynamodb_table" "ledger" {
     enabled = true
   }
 
-  # Every environment (CONTRACTS.md 4): dropping the table would destroy the ledger.
+  # Every environment: dropping the table would destroy the ledger.
   deletion_protection_enabled = true
 
   tags = {

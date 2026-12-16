@@ -1,4 +1,4 @@
-# The one custom event bus features publish to (CONTRACTS.md section 5):
+# The one custom event bus features publish to:
 # source booqy.<feature-id>, published with application shared/events.py.
 # Producers get events:PutEvents on this bus with an events:source
 # condition in their own module; consumers create their own rule and SQS

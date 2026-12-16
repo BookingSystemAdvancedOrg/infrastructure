@@ -1,4 +1,4 @@
-# Waitlist and walk-in queue (feature F, ADR-F, CONTRACTS.md 4, 6.F, 7, 9.4):
+# Waitlist and walk-in queue (feature F, ADR-F):
 # one same-day queue per location; an offer is an existing table hold.
 # Application: functions/waitlist (JWT routes F1-F6, public routes F7-F10,
 # the one-time offer expiry timer, hooks privacy.export/erase, tenant.purge),
@@ -7,8 +7,8 @@
 # All access below is on the NEW waitlist role except where called out: the
 # role writes the existing reservation and slot-occupancy tables exactly
 # like create-pending-reservation, and UpdateItem on the location table is
-# limited to the `waitlist` attribute (CONTRACTS.md 4). The hook callers'
-# invoke grants (guest-privacy, tenant-purge) exist since Run 0.
+# limited to the `waitlist` attribute. The hook callers'
+# invoke grants (guest-privacy, tenant-purge) live in security/iam/feature-hooks.
 
 data "aws_caller_identity" "current" {}
 
@@ -109,7 +109,7 @@ resource "aws_dynamodb_table" "this" {
   hash_key     = "PK"
   range_key    = "SK"
 
-  # LOCATION#<l> / ENTRY#<day>#<entryId>, SETTINGS (CONTRACTS.md 4); no stream:
+  # LOCATION#<l> / ENTRY#<day>#<entryId>, SETTINGS; no stream:
   # SMS go through a direct notification invoke.
   attribute {
     name = "PK"

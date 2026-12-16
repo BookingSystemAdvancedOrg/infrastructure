@@ -1,11 +1,8 @@
-# IAM change: owner to approve before merge (Run 0).
-#
 # Adds one inline policy "feature-hooks" to eleven EXISTING execution roles
 # (kassa, the twelfth, went with Kassa on 2026-11-14):
 # lambda:InvokeFunction on the exact live alias ARN of the feature API
-# Lambdas each caller sends a feature hook to (CONTRACTS.md sections 9 and
-# 14, rows 1-10; the Run 0 addendum adds rows 11-16, events-tickets and
-# phone-agent, IAM change: owner to approve). Nothing else: no feature
+# Lambdas each caller sends a feature hook to (events-tickets and phone-agent
+# included). Nothing else: no feature
 # table names or other actions on the callers, and no OIDC/deploy role,
 # deploy_boundary or sites bucket policy is touched. Invoking a feature
 # that is not deployed yet fails with ResourceNotFoundException, which
@@ -17,7 +14,7 @@ locals {
   all_features = [
     "meta-ads", "site-builder", "guest-crm", "google-business", "gift-cards",
     "waitlist", "social-posting", "personalliggare", "accounting-sync", "dish-margin",
-    "events-tickets", "phone-agent", # Run 0 addendum (row 12)
+    "events-tickets", "phone-agent",
   ]
 
   # caller key (var.role_names) => [{ sid, targets }]

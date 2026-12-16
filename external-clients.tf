@@ -1,4 +1,4 @@
-# External client ports (CONTRACTS.md sections 12.1 and 13). Each feature
+# External client ports. Each feature
 # module passes these to its functions as <X>_CLIENT. "simulator" is refused
 # at runtime in prod (the application factory raises when ENVIRONMENT=prod),
 # so prod keeps planning while the features are off.
@@ -76,7 +76,7 @@ variable "bedrock_model_id" {
   default     = ""
 }
 
-# Run 0 addendum (feature L, phone-agent; CONTRACTS.md 12.1 and 13).
+# Voice, telephony and agent model clients (phone-agent).
 
 variable "voice_client" {
   type        = string

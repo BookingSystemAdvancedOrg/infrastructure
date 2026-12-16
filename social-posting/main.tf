@@ -1,5 +1,4 @@
-# Organic Facebook and Instagram posting (feature G, ADR-G, CONTRACTS.md 4, 6.G,
-# 11, 13): one function for the routes, the scheduled publish worker and the
+# Organic Facebook and Instagram posting (feature G, ADR-G): one function for the routes, the scheduled publish worker and the
 # MetaConnection.Disconnected consumer. Application: functions/social-posting,
 # shared/features/social_posting. Meta is A's port (simulator unless
 # var.meta_client says "real", refused in prod at runtime).
@@ -7,7 +6,7 @@
 # No token storage: the role reads feature A's per-tenant secret (Get only,
 # never Put/Create/Delete) and A's CONNECTION rows (GetItem only). All access
 # is on the NEW role; no existing role changes (tenant-purge's invoke grant on
-# social-posting:live exists since Run 0).
+# social-posting:live lives in security/iam/feature-hooks).
 
 data "aws_caller_identity" "current" {}
 
@@ -91,7 +90,7 @@ resource "aws_dynamodb_table" "this" {
   hash_key     = "PK"
   range_key    = "SK"
 
-  # TENANT#<t> / POST#<postId> (CONTRACTS.md 4)
+  # TENANT#<t> / POST#<postId>
   attribute {
     name = "PK"
     type = "S"

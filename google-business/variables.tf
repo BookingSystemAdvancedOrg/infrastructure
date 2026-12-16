@@ -119,7 +119,7 @@ variable "admin_app_url" {
 }
 
 variable "notification_function_arn" {
-  description = "notification live alias ARN (review SMS, CONTRACTS.md 9.4)"
+  description = "notification live alias ARN (review SMS)"
   type        = string
 }
 

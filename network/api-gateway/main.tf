@@ -140,7 +140,7 @@ resource "aws_apigatewayv2_stage" "this" {
     }
   }
 
-  # Run 0 feature routes with throttle = "public" (feature-routes.tf): the
+  # Feature routes with throttle = "public" (feature-routes.tf): the
   # same low limit as the public booking and order forms.
   dynamic "route_settings" {
     for_each = toset(local.feature_public_throttled_routes)

@@ -71,7 +71,7 @@ variable "stripe_secret_arn" {
 }
 
 variable "notification_function_arn" {
-  description = "Alias ARN of notification:live, invoked RequestResponse to text the card link of a booking that grew past the card threshold (CONTRACTS.md 9.4)"
+  description = "Alias ARN of notification:live, invoked RequestResponse to text the card link of a booking that grew past the card threshold"
   type        = string
   sensitive   = false
 }

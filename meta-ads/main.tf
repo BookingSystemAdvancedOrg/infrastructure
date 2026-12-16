@@ -1,4 +1,4 @@
-# Meta ads (feature A, ADR-A, CONTRACTS.md 4, 6.A, 9.3, 11): Facebook Login for
+# Meta ads (feature A, ADR-A): Facebook Login for
 # Business, the 2-minute ad wizard, the publish workflow and nightly insights.
 # Application: functions/meta-ads (API A1-A13, platform hook A14-A17,
 # tenant.purge), functions/meta-ads-jobs (workflow tasks, insights, sweep),
@@ -195,7 +195,7 @@ resource "aws_dynamodb_table" "this" {
   hash_key     = "PK"
   range_key    = "SK"
 
-  # TENANT#<t> / CONNECTION, OAUTH#, CAMPAIGN#, INSIGHT#, SPEND#, COPYUSE# (CONTRACTS.md 4)
+  # TENANT#<t> / CONNECTION, OAUTH#, CAMPAIGN#, INSIGHT#, SPEND#, COPYUSE#
   attribute {
     name = "PK"
     type = "S"

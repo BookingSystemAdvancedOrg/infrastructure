@@ -1,4 +1,4 @@
-# AI phone agent (phone-agent/, CONTRACTS.md feature L, Run 0 addendum, built in Run 2).
+# AI phone agent (phone-agent/).
 module "phone_agent" {
   source      = "./phone-agent"
   environment = var.env
