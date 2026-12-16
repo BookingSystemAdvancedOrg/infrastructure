@@ -1,5 +1,5 @@
-# Waitlist and walk-in queue (feature F, ADR-F):
-# one same-day queue per location; an offer is an existing table hold.
+# Waitlist and walk-in queue (feature F, ADR-F): one same-day queue per
+# location; an offer is an existing table hold.
 # Application: functions/waitlist (JWT routes F1-F6, public routes F7-F10,
 # the one-time offer expiry timer, hooks privacy.export/erase, tenant.purge),
 # shared/features/waitlist.
@@ -7,8 +7,8 @@
 # All access below is on the NEW waitlist role except where called out: the
 # role writes the existing reservation and slot-occupancy tables exactly
 # like create-pending-reservation, and UpdateItem on the location table is
-# limited to the `waitlist` attribute. The hook callers'
-# invoke grants (guest-privacy, tenant-purge) live in security/iam/feature-hooks.
+# limited to the `waitlist` attribute. The hook callers' invoke grants
+# (guest-privacy, tenant-purge) live in security/iam/feature-hooks.
 
 data "aws_caller_identity" "current" {}
 

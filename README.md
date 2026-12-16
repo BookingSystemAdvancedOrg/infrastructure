@@ -78,7 +78,7 @@ BooqyCustomers/site-template `docs/DATA-RULES.md`). Nothing in prod changes:
 
 - `config.tf` - root: providers, every module wired together
 - `storage/` - DynamoDB tables (each with its access-pattern comments; `dynamodb/tenant` is the control-plane table), ECR repos, S3 buckets, SQS dead-letter queues, Cognito (`cognito` = restaurant users, `cognito-platform` = operators)
-- `compute/lambda/` - one module per Lambda function (`pre-token-generation`, `demo-request` and `cognito-custom-message` carry their code here (also `site-analytics` and the `uptime-check` under `monitoring/`); the rest are images from the application repo)
+- `compute/lambda/` - one module per Lambda function. `pre-token-generation`, `demo-request` and `cognito-custom-message` ship their code from here; the rest are images from the application repo. (`site-analytics/` and `monitoring/` also hold inline Lambda code.)
 - `orchestration/tenant-workflows/` - Step Functions: tenant onboarding, custom domain attach/detach, offboarding
 - `security/iam/` - one least-privilege role module per Lambda + the GitHub OIDC deploy roles for the app repos
 - `security/secrets/` - Secrets Manager secrets (platform Stripe key; catering: signing provider, magic-link key)

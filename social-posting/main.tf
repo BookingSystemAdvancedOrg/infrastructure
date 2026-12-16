@@ -1,7 +1,8 @@
-# Organic Facebook and Instagram posting (feature G, ADR-G): one function for the routes, the scheduled publish worker and the
-# MetaConnection.Disconnected consumer. Application: functions/social-posting,
-# shared/features/social_posting. Meta is A's port (simulator unless
-# var.meta_client says "real", refused in prod at runtime).
+# Organic Facebook and Instagram posting (feature G, ADR-G): one function for
+# the routes, the scheduled publish worker and the MetaConnection.Disconnected
+# consumer. Application: functions/social-posting,
+# shared/features/social_posting. Meta is A's port (simulator unless var.meta_client says "real", refused in
+# prod at runtime).
 #
 # No token storage: the role reads feature A's per-tenant secret (Get only,
 # never Put/Create/Delete) and A's CONNECTION rows (GetItem only). All access

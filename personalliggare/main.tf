@@ -1,14 +1,16 @@
-# Personalliggare, the electronic staff ledger (feature H, ADR-H). NEEDS LEGAL REVIEW before any tenant uses it; the
-# entitlement `personalliggare` is false in every plan.
+# Personalliggare, the electronic staff ledger (feature H, ADR-H). NEEDS LEGAL
+# REVIEW before any tenant uses it; the entitlement `personalliggare` is false
+# in every plan.
 # Application: functions/personalliggare (JWT routes H1-H8, hooks platform
 # (H9 export) and tenant.purge), shared/features/personalliggare.
 #
-# Two tables: a mutable state table and an
-# append-only ledger with an explicit Deny resource policy on Update/Delete.
+# Two tables: a mutable state table and an append-only ledger with an
+# explicit Deny resource policy on Update/Delete.
 # All access below is on the NEW personalliggare role; no existing role is
-# changed here (the hook callers' invoke grants on personalliggare:live,
-# platform-tenants and tenant-purge, live in security/iam/feature-hooks). Tenant, location and user reads come from the shared
-# tenant-context and staff-check policies (wiring output).
+# changed here (the invoke grants on personalliggare:live for the hook callers
+# (platform-tenants, tenant-purge) live in security/iam/feature-hooks).
+# Tenant, location and user reads come from the shared tenant-context and
+# staff-check policies (wiring output).
 
 data "aws_caller_identity" "current" {}
 
@@ -154,7 +156,9 @@ resource "aws_dynamodb_table" "ledger" {
 
   # Each record expires at the end of the 2nd calendar year after it (ADR-H
   # 7, legal to confirm). UNVERIFIED: that the Deny resource policy below does
-  # not stop TTL deletes (TTL runs as the DynamoDB service); verify in AWS.
+  # not stop TTL deletes (TTL runs as the DynamoDB service). Owner: infra.
+  # Test a TTL expiry against the Deny policy in dev before any tenant enables
+  # personalliggare.
   ttl {
     attribute_name = "ttl"
     enabled        = true

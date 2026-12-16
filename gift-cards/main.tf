@@ -1,8 +1,8 @@
-# Gift cards (feature E, ADR-E): sold on the restaurant site, issued from Stripe only, redeemed online, booked
-# in Bokföring (multi-purpose voucher: NEEDS ACCOUNTANT REVIEW). Application:
-# functions/gift-cards (public E1-E3, JWT E4-E11, hooks stripe.event,
-# checkout.giftcard, accounting.events, privacy.*,
-# tenant.purge, the nightly expiry), shared/features/gift_cards.
+# Gift cards (feature E, ADR-E): sold on the restaurant site, issued from
+# Stripe only, redeemed online, booked in Bokföring (multi-purpose voucher:
+# NEEDS ACCOUNTANT REVIEW). Application: functions/gift-cards (public E1-E3,
+# JWT E4-E11, hooks stripe.event, checkout.giftcard, accounting.events,
+# privacy.*, tenant.purge, the nightly expiry), shared/features/gift_cards.
 #
 # All access is on the NEW role. The callers' invoke grants on
 # gift-cards:live (stripe-webhook, payment-intent, webhook-payment-intent,

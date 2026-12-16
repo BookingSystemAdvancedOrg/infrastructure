@@ -13,8 +13,9 @@ resource "aws_lambda_alias" "live" {
   }
 }
 
-# Async invokes (features send email/SMS with InvocationType=Event) are never retried by Lambda, so a message is never sent twice;
-# the caller records "sent" before invoking.
+# Async invokes (features send email/SMS with InvocationType=Event) are never
+# retried by Lambda, so a message is never sent twice; the caller records
+# "sent" before invoking.
 resource "aws_lambda_function_event_invoke_config" "live" {
   function_name          = aws_lambda_function.this.function_name
   qualifier              = aws_lambda_alias.live.name

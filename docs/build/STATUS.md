@@ -66,7 +66,7 @@ off.
 | Step | What | State |
 |---|---|---|
 | 1 | `docs/build/RULES.md` (operating rules, verbatim from PROMPTS.md) | done |
-| 2 | Explore the codebase (5 Explore agents) | done, see `docs/build/EXPLORE-NOTES.md` |
+| 2 | Explore the codebase (5 Explore agents) | done |
 | 3 | ADRs A-J in `docs/adr/` | done (10 ADRs; event source fixed as `booqy.<kebab feature id>`) |
 | 4 | `docs/build/CONTRACTS.md` | done (contract source `application/contracts/booqy.yaml`; ADRs aligned) |
 | 5 | `docs/build/OWNERSHIP.md` | done (48 scaffolding tasks, hotspot extension points) |
@@ -138,8 +138,8 @@ Brand guardian worktrees, branch `build/run-0-brand`, under
   links are excluded locally in each repo's `.git/info/exclude` (never
   committed). booqy-console/api has no local venv.
 - **Uncommitted files in the foundations worktree:**
-  `infrastructure/docs/build/PROMPTS.md`, `RULES.md`, `EXPLORE-NOTES.md` and
-  this file. Nothing is committed on any Run 0 branch yet.
+  `infrastructure/docs/build/PROMPTS.md`, `RULES.md` and this file.
+  Nothing is committed on any Run 0 branch yet.
 - **Removing them later:** `git -C <main repo> worktree remove <path>` then
   `git -C <main repo> branch -D <branch>`, per repo.
 

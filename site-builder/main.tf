@@ -141,7 +141,8 @@ resource "aws_dynamodb_table" "this" {
   hash_key     = "PK"
   range_key    = "SK"
 
-  # TENANT#<t> / SITE, DRAFT, VERSION#<n:06d>, PUBLISHED, PUBLISH#, PREVIEW#, AIUSE#, AIPROP#, CUSTOM#
+  # TENANT#<t> / SITE, DRAFT, VERSION#<n:06d>, PUBLISHED, PUBLISH#, PREVIEW#,
+  # AIUSE#, AIPROP#, CUSTOM#
   attribute {
     name = "PK"
     type = "S"

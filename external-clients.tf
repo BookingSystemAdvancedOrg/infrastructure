@@ -1,7 +1,7 @@
-# External client ports. Each feature
-# module passes these to its functions as <X>_CLIENT. "simulator" is refused
-# at runtime in prod (the application factory raises when ENVIRONMENT=prod),
-# so prod keeps planning while the features are off.
+# External client ports. Each feature module passes these to its functions as
+# <X>_CLIENT. "simulator" is refused at runtime in prod (the application
+# factory raises when ENVIRONMENT=prod), so prod keeps planning while the
+# features are off.
 
 variable "meta_client" {
   type        = string

@@ -13,8 +13,8 @@ locals {
 
   all_features = [
     "meta-ads", "site-builder", "guest-crm", "google-business", "gift-cards",
-    "waitlist", "social-posting", "personalliggare", "accounting-sync", "dish-margin",
-    "events-tickets", "phone-agent",
+    "waitlist", "social-posting", "personalliggare", "accounting-sync",
+    "dish-margin", "events-tickets", "phone-agent",
   ]
 
   # caller key (var.role_names) => [{ sid, targets }]
