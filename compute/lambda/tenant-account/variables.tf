@@ -34,6 +34,12 @@ variable "user_table_name" {
   sensitive   = false
 }
 
+variable "finance_table_name" {
+  description = "Name of the finance table - this month's guest SMS count (SMSMONTH# row), passed as an environment variable"
+  type        = string
+  sensitive   = false
+}
+
 variable "stripe_secret_arn" {
   description = "ARN of the platform Stripe API key secret - the handler reads the key at cold start"
   type        = string

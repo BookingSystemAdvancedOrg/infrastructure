@@ -91,36 +91,52 @@ stripe_publishable_key = "pk_live_51U4OrzHzsSv44yFH9URokQcvXUL9JpxZvpG0xaoAphtM8
 # site must use site-kit 0.3.0 or later (site-template does).
 bot_check_enforced = true
 
-# Monthly prices (SEK, excluding VAT), invoiced in advance on the 1st for
-# that calendar month (the first month pro rata from the start day)
-# through Stripe on the platform account (live mode). Growth = 3 x Starter
-# with 30 % off (3950 x 3 x 0.7). A changed price applies to customers on
-# the plan's price from the next month (the daily task records
-# it); a customer's own price in Booqy Console is not affected.
+# Monthly prices (SEK, excluding VAT, SMS included), invoiced in advance on
+# the 1st for that calendar month (the first month pro rata from the start
+# day) through Stripe on the platform account (live mode). Plan ids stay
+# starter/growth (tenants reference them); names: Bas, Plus, Pro (since
+# 2026-12-17). smsPerMonth = guest SMS per calendar month: over it the guest
+# gets the message by e-mail. metaAds, socialPosting, googleBusiness,
+# accountingSync and phoneAgent run as simulators and stay false until they
+# go live. A changed price applies to customers on the plan's price from the
+# next month (the daily task records it); a customer's own price in Booqy
+# Console is not affected.
 plans = {
   starter = {
-    name          = "Starter"
+    name          = "Bas"
     max_locations = 1
     features = {
       reservations = true, ordering = true, catering = false, marketing = false,
-      metaAds      = false, guestCrm = false, googleBusiness = false, giftCards = false,
-      waitlist     = false, socialPosting = false, personalliggare = false, accountingSync = false, dishMargin = false,
-      events       = false, phoneAgent = false,
+      metaAds      = false, guestCrm = false, googleBusiness = false, giftCards = true,
+      waitlist     = false, socialPosting = false, personalliggare = true, accountingSync = false,
+      dishMargin   = false, events = false, phoneAgent = false,
     }
-    price_sek = 3950
-    limits    = { phoneAgentMinutesPerMonth = 0 }
+    price_sek = 1995
+    limits    = { smsPerMonth = 600, phoneAgentMinutesPerMonth = 0 }
+  }
+  plus = {
+    name          = "Plus"
+    max_locations = 2
+    features = {
+      reservations = true, ordering = true, catering = true, marketing = true,
+      metaAds      = false, guestCrm = true, googleBusiness = false, giftCards = true,
+      waitlist     = true, socialPosting = false, personalliggare = true, accountingSync = false,
+      dishMargin   = true, events = true, phoneAgent = false,
+    }
+    price_sek = 4695
+    limits    = { smsPerMonth = 1500, phoneAgentMinutesPerMonth = 0 }
   }
   growth = {
-    name          = "Growth"
+    name          = "Pro"
     max_locations = 3
     features = {
       reservations = true, ordering = true, catering = true, marketing = true,
-      metaAds      = false, guestCrm = false, googleBusiness = false, giftCards = false,
-      waitlist     = false, socialPosting = false, personalliggare = false, accountingSync = false, dishMargin = false,
-      events       = false, phoneAgent = false,
+      metaAds      = false, guestCrm = true, googleBusiness = false, giftCards = true,
+      waitlist     = true, socialPosting = false, personalliggare = true, accountingSync = false,
+      dishMargin   = true, events = true, phoneAgent = false,
     }
-    price_sek = 8295
-    limits    = { phoneAgentMinutesPerMonth = 0 }
+    price_sek = 4995
+    limits    = { smsPerMonth = 2500, phoneAgentMinutesPerMonth = 300 }
   }
 }
 

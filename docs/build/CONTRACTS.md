@@ -153,6 +153,11 @@ Python helpers (Run 0, `shared/tenant.py`): `FEATURES = contracts.FEATURE_KEYS`;
 
 ## 3. Plan matrix
 
+> Superseded 2026-12-17 (owner): three plans, ids `starter` (Bas, 1995 SEK, 1 location), `plus`
+> (Plus, 4695, 2 locations) and `growth` (Pro, 4995, 3 locations); the feature flags and the
+> limits `smsPerMonth` (600, 1500, 2500) and `phoneAgentMinutesPerMonth` (0, 0, 300) are in
+> `prod.tfvars` / `dev.tfvars`, the table below is the Run 0 history.
+
 Terraform `var.plans` (dev.tfvars and prod.tfvars, identical rows). Run 0
 values are what ships; the target column is what the ADR proposes for later
 and is changed only by the owner, never by a feature agent.
@@ -856,6 +861,8 @@ every other feature SMS). Callers invoke `notification:live` with
 `InvocationType=Event`:
 
 `{"notice": {"version": 1, "kind": "<feature-id>.<message>", "tenantId", "locationId"?, "channel": "email" | "sms", "to", "subject"?, "text", "html"?, "replyTo": "location" | "tenant" | null}}`
+
+Every SMS counts against the restaurant's `smsPerMonth` (Stockholm calendar month). Used up: the SMS is not sent; an sms notice may carry `"fallbackEmail"` and then goes there as an e-mail with the same text (answer `{"status": "sent", "via": "email"}`), else the answer is `{"status": "dropped", "reason": "sms_limit"}`.
 
 Notification (Run 0) applies the tenant sender name and From, Reply-To,
 SMS prefixes and part counting (billing kind = `kind`), the dev outbox, and

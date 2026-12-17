@@ -151,20 +151,29 @@ variable "plans" {
     price_sek     = number
     limits        = optional(map(number), {})
   }))
-  description = "Plan catalog (packages you sell). A tenant's limits are copied from its plan when the plan is assigned and can be overridden per tenant from the platform dashboard - no deploy either way. Feature keys: reservations, ordering, catering, marketing (visit statistics and email campaigns to guests who opted in); metaAds, guestCrm, googleBusiness, giftCards, waitlist, socialPosting, personalliggare, accountingSync, dishMargin, events, phoneAgent (false until each ships). limits: numeric plan limits, phoneAgentMinutesPerMonth (0-100000), missing = 0. price_sek: the monthly price excluding VAT (SMS included), invoiced in advance on the 1st for that calendar month through Stripe on the platform account; a changed price applies to customers on the plan's price from the next billing period (a customer's own price is not affected). \"free\" is reserved: Booqy Console's Free plan (no charge, growth's features) is derived from growth, not listed here."
+  description = "Plan catalog (packages you sell). A tenant's limits are copied from its plan when the plan is assigned and can be overridden per tenant from the platform dashboard - no deploy either way. Feature keys: reservations, ordering, catering, marketing (visit statistics and email campaigns to guests who opted in); metaAds, guestCrm, googleBusiness, giftCards, waitlist, socialPosting, personalliggare, accountingSync, dishMargin, events, phoneAgent (false until each ships). limits: numeric plan limits: phoneAgentMinutesPerMonth (0-100000, missing = 0) and smsPerMonth (guest SMS per calendar month, 0-100000; over it the guest gets the message by e-mail; missing = the contract default 300). price_sek: the monthly price excluding VAT (SMS included), invoiced in advance on the 1st for that calendar month through Stripe on the platform account; a changed price applies to customers on the plan's price from the next billing period (a customer's own price is not affected). \"free\" is reserved: Booqy Console's Free plan (no charge, growth's features, 300 SMS a month) is derived from growth, not listed here."
   sensitive   = false
   default = {
     starter = {
-      name          = "Starter"
+      name          = "Bas"
       max_locations = 1
       features      = { reservations = true, ordering = true, catering = false, marketing = false }
-      price_sek     = 3950
+      price_sek     = 1995
+      limits        = { smsPerMonth = 600, phoneAgentMinutesPerMonth = 0 }
+    }
+    plus = {
+      name          = "Plus"
+      max_locations = 2
+      features      = { reservations = true, ordering = true, catering = true, marketing = true }
+      price_sek     = 4695
+      limits        = { smsPerMonth = 1500, phoneAgentMinutesPerMonth = 0 }
     }
     growth = {
-      name          = "Growth"
+      name          = "Pro"
       max_locations = 3
       features      = { reservations = true, ordering = true, catering = true, marketing = true }
-      price_sek     = 8295
+      price_sek     = 4995
+      limits        = { smsPerMonth = 2500, phoneAgentMinutesPerMonth = 300 }
     }
   }
 
@@ -181,10 +190,10 @@ variable "plans" {
   validation {
     condition = alltrue(flatten([for p in var.plans : [
       for name, value in p.limits :
-      contains(["phoneAgentMinutesPerMonth"], name) && value >= 0 && floor(value) == value
-      && value <= lookup({ phoneAgentMinutesPerMonth = 100000 }, name, 0)
+      contains(["phoneAgentMinutesPerMonth", "smsPerMonth"], name) && value >= 0 && floor(value) == value
+      && value <= lookup({ phoneAgentMinutesPerMonth = 100000, smsPerMonth = 100000 }, name, 0)
     ]]))
-    error_message = "limits: only phoneAgentMinutesPerMonth (a whole number from 0 to 100000)."
+    error_message = "limits: only phoneAgentMinutesPerMonth and smsPerMonth (a whole number from 0 to 100000)."
   }
 }
 
