@@ -16,6 +16,12 @@ variable "location_table_arn" {
   sensitive   = false
 }
 
+variable "finance_table_arn" {
+  description = "ARN of the finance table: GetItem of the restaurant's SMSMONTH# counter (this month's SMS used/limit)"
+  type        = string
+  sensitive   = false
+}
+
 variable "stripe_secret_arn" {
   description = "ARN of the platform Stripe API key secret (security/secrets/platform)"
   type        = string

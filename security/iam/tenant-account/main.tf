@@ -57,6 +57,26 @@ resource "aws_iam_role_policy" "location_table" {
   })
 }
 
+# This month's guest SMS count (SMSMONTH#<yyyy-mm> on the restaurant's
+# partition), shown on GET /tenant as used/limit. GetItem only: this role
+# can neither query the finance rows nor write them (notification counts).
+resource "aws_iam_role_policy" "finance_sms_month_read" {
+  name = "finance-sms-month-read"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadSmsMonthCounter"
+        Effect   = "Allow"
+        Action   = "dynamodb:GetItem"
+        Resource = var.finance_table_arn
+      }
+    ]
+  })
+}
+
 resource "aws_iam_role_policy" "tenant_profile_edit" {
   name = "tenant-profile-self-service"
   role = aws_iam_role.this.id

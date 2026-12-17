@@ -842,6 +842,7 @@ module "tenant_account_role" {
   environment        = var.env
   tenant_table_arn   = module.tenant.table_arn
   location_table_arn = module.location.table_arn
+  finance_table_arn  = module.finance.table_arn
   stripe_secret_arn  = module.platform_secrets.stripe_secret_arn
   region             = var.aws_region
 }
@@ -2055,6 +2056,7 @@ module "tenant_account_fn" {
   tenant_table_name      = module.tenant.table_name
   location_table_name    = module.location.table_name
   user_table_name        = module.user.table_name
+  finance_table_name     = module.finance.table_name
   stripe_secret_arn      = module.platform_secrets.stripe_secret_arn
   stripe_api_version     = var.stripe_api_version
   admin_app_url          = local.admin_app_url
