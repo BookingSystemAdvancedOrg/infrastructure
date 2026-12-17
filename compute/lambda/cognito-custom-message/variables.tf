@@ -16,6 +16,12 @@ variable "role_arn" {
   sensitive   = true
 }
 
+variable "app_url" {
+  description = "URL of the app the invitation email's button opens"
+  type        = string
+  sensitive   = false
+}
+
 variable "reset_url" {
   description = "Absolute URL of the app page that sets the new password (no trailing slash) - the email links to <reset_url>#code=...&email=..."
   type        = string

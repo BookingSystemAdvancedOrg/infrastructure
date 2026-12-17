@@ -1,12 +1,12 @@
-# Cognito custom message trigger: the "forgot password" email as a link to
-# the app's reset page (see src/handler.py). One instance per user pool
-# (config.tf) - the tenant pool's links go to the restaurant admin app in
-# Swedish, the operator pool's to Booqy Console in English.
+# Cognito custom message trigger: every account email of a pool (invitation,
+# password reset, verification code - see src/handler.py). One instance per
+# user pool (config.tf) - the tenant pool's in Swedish with links to the
+# restaurant admin app, the operator pool's in English to Booqy Console.
 #
 # Deployed as a zip straight from this repo, like pre-token-generation: the
-# trigger runs inside Cognito's ForgotPassword call, so a placeholder image
-# would break every password reset. No dependencies; tests in tests/ run in
-# CI before Terraform.
+# trigger runs inside Cognito's calls, so a placeholder image would break
+# every invitation and password reset. No dependencies; tests in tests/ run
+# in CI before Terraform.
 
 terraform {
   required_providers {
@@ -21,8 +21,17 @@ locals {
 }
 
 data "archive_file" "this" {
-  type        = "zip"
-  source_file = "${path.module}/src/handler.py"
+  type = "zip"
+
+  # Listed one by one: a directory would pick up __pycache__ from the tests.
+  dynamic "source" {
+    for_each = toset(["handler.py", "emails.py"])
+    content {
+      filename = source.value
+      content  = file("${path.module}/src/${source.value}")
+    }
+  }
+
   output_path = "${path.module}/.build/${local.function_name}.zip"
 }
 
@@ -56,6 +65,7 @@ resource "aws_lambda_function" "this" {
 
   environment {
     variables = {
+      APP_URL   = var.app_url
       RESET_URL = var.reset_url
       LANGUAGE  = var.language
     }

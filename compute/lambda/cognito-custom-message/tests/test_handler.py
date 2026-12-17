@@ -79,34 +79,104 @@ class ForgotPasswordLinkTest(unittest.TestCase):
         self.assertIn("authenticator code", result["response"]["emailMessage"])
 
     def test_every_body_is_html_cognito_accepts(self):
-        for language in handler.TEXTS:
+        for language in ("sv", "en"):
             message = run(event(), language=language)["response"]["emailMessage"]
             self.assertLess(len(message), 20000)
             self.assertEqual(message.count("{####}"), 1)
 
-    def test_other_messages_are_left_to_the_pool_templates(self):
-        for trigger in (
-            "CustomMessage_AdminCreateUser",
-            "CustomMessage_SignUp",
-            "CustomMessage_ResendCode",
-            "CustomMessage_UpdateUserAttribute",
-            "CustomMessage_VerifyUserAttribute",
-            "CustomMessage_Authentication",
-        ):
-            original = event(trigger=trigger)
-            result = run(event(trigger=trigger))
-            self.assertEqual(result, original, trigger)
-
-    def test_without_a_reset_url_the_plain_code_email_is_kept(self):
-        original = event()
+    def test_without_a_reset_url_the_email_shows_the_plain_code(self):
         with mock.patch.dict(os.environ, {"LANGUAGE": "sv"}, clear=False):
             os.environ.pop("RESET_URL", None)
-            result = handler.handler(event(), None)
-        self.assertEqual(result, original)
+            response = handler.handler(event(), None)["response"]
+        self.assertEqual(response["emailSubject"], "Din kod från Booqy")
+        self.assertEqual(response["emailMessage"].count("{####}"), 1)
+        self.assertNotIn("<a ", response["emailMessage"])
 
     def test_an_unknown_language_falls_back_to_english(self):
         result = run(event(), language="de")
         self.assertEqual(result["response"]["emailSubject"], "Choose a new Booqy Console password")
+
+
+def invite(language="sv", name="Anna Svensson", app_url="https://app.example.se"):
+    e = event(trigger="CustomMessage_AdminCreateUser")
+    e["request"]["usernameParameter"] = "{username}"
+    if name is not None:
+        e["request"]["userAttributes"]["name"] = name
+    with mock.patch.dict(os.environ, {"LANGUAGE": language, "APP_URL": app_url}, clear=False):
+        return handler.handler(e, None)["response"]
+
+
+class InviteTest(unittest.TestCase):
+    def test_both_placeholders_once_and_a_button_to_the_app(self):
+        for language, subject in (("sv", "Välkommen till Booqy"), ("en", "Welcome to Booqy Console")):
+            response = invite(language)
+            message = response["emailMessage"]
+            self.assertEqual(response["emailSubject"], subject)
+            self.assertEqual(message.count("{username}"), 1)
+            self.assertEqual(message.count("{####}"), 1)
+            self.assertIn('href="https://app.example.se"', message)
+            self.assertLess(len(message), 20000)
+
+    def test_the_greeting_uses_the_first_name(self):
+        self.assertIn(">Välkommen, Anna</h1>", invite()["emailMessage"])
+        self.assertIn(">Welcome, Anna</h1>", invite("en")["emailMessage"])
+
+    def test_without_a_name_the_heading_is_still_complete(self):
+        for name in (None, "", "   "):
+            self.assertIn(">Välkommen till Booqy</h1>", invite(name=name)["emailMessage"])
+
+    def test_the_name_is_escaped_cut_and_never_a_placeholder(self):
+        self.assertIn("&lt;b&gt;Bo&lt;/b&gt;", invite(name="<b>Bo</b>")["emailMessage"])
+        self.assertIn("A" * 40 + "</h1>", invite(name="A" * 90)["emailMessage"])
+        self.assertEqual(invite(name="{####} {username}")["emailMessage"].count("{####}"), 1)
+
+    def test_without_an_app_url_the_pool_template_is_kept(self):
+        self.assertIsNone(invite(app_url="")["emailMessage"])
+
+
+class CodeTest(unittest.TestCase):
+    def test_verification_messages_show_the_code_once(self):
+        for trigger in handler.CODE_TRIGGERS:
+            response = run(event(trigger=trigger))["response"]
+            self.assertEqual(response["emailSubject"], "Din kod från Booqy")
+            self.assertEqual(response["emailMessage"].count("{####}"), 1)
+
+    def test_other_triggers_are_left_alone(self):
+        for trigger in ("CustomMessage_SignUp", "CustomMessage_Authentication"):
+            self.assertEqual(run(event(trigger=trigger)), event(trigger=trigger), trigger)
+
+
+class TemplateTest(unittest.TestCase):
+    def read(self, *path):
+        with open(os.path.join(os.path.dirname(__file__), "..", *path), encoding="utf-8") as f:
+            return f.read()
+
+    def test_the_pool_templates_are_up_to_date(self):
+        # Fails: run python3 compute/lambda/cognito-custom-message/src/emails.py
+        for file_name in handler.emails.POOL_TEMPLATES:
+            self.assertEqual(self.read("templates", file_name), handler.emails.pool_template(file_name), file_name)
+
+    def test_the_pool_templates_have_what_cognito_and_terraform_fill_in(self):
+        for file_name in handler.emails.POOL_TEMPLATES:
+            template = self.read("templates", file_name)
+            self.assertEqual(template.count("{####}"), 1, file_name)
+            self.assertEqual(template.count("{username}"), int("invite" in file_name), file_name)
+            self.assertEqual("__APP_URL__" in template, "invite" in file_name, file_name)
+            self.assertNotIn("${", template)
+
+    def test_terraform_uses_the_same_subjects(self):
+        modules = {"sv": "cognito", "en": "cognito-platform"}
+        for language, module in modules.items():
+            terraform = self.read("..", "..", "..", "storage", module, "main.tf")
+            for kind in ("invite", "code"):
+                self.assertIn('"%s"' % handler.emails.TEXTS[kind, language]["subject"], terraform)
+
+    def test_no_long_dashes(self):
+        for kind, language in handler.emails.TEXTS:
+            message = handler.emails.render(kind, language)[1]
+            self.assertFalse(set(message) & {chr(0x2013), chr(0x2014)})
+            self.assertNotIn("&ndash;", message)
+            self.assertNotIn("&mdash;", message)
 
 
 if __name__ == "__main__":
