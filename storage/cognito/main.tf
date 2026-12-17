@@ -29,8 +29,8 @@ resource "aws_cognito_user_pool" "this" {
     allow_admin_create_user_only = true
 
     invite_message_template {
-      email_subject = var.invite_email_subject
-      email_message = replace(var.invite_email_message, "$${admin_app_url}", var.admin_app_url)
+      email_subject = "Välkommen till Booqy"
+      email_message = replace(file("${path.module}/../../compute/lambda/cognito-custom-message/templates/tenant-invite.html"), "__APP_URL__", var.admin_app_url)
       sms_message   = "Din inloggning: {username} / {####}"
     }
   }
@@ -53,17 +53,24 @@ resource "aws_cognito_user_pool" "this" {
     }
   }
 
+  # Verification and reset codes when the trigger below is not attached.
+  verification_message_template {
+    default_email_option = "CONFIRM_WITH_CODE"
+    email_subject        = "Din kod från Booqy"
+    email_message        = file("${path.module}/../../compute/lambda/cognito-custom-message/templates/tenant-code.html")
+  }
+
   lambda_config {
     pre_token_generation_config {
       lambda_arn     = var.pre_token_generation_lambda_arn
       lambda_version = "V2_0"
     }
 
-    # "Forgot password" emails a link to the admin app's reset page
-    # (compute/lambda/cognito-custom-message). Only when the pool sends
-    # through SES: Cognito refuses a custom email from a trigger when it
-    # sends itself, which would fail every reset. Without SES the email
-    # shows the plain code, which the app also takes.
+    # Account emails with the reset link (compute/lambda/
+    # cognito-custom-message). Only when the pool sends through SES: Cognito
+    # refuses a custom email from a trigger when it sends itself, which would
+    # fail every reset. Without SES the templates above are sent, with a plain
+    # code the app also takes.
     custom_message = var.invites_via_ses ? var.custom_message_lambda_arn : null
   }
 

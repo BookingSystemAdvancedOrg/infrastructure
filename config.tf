@@ -329,7 +329,7 @@ module "pre_token_generation_role" {
   environment = var.env
   region      = var.aws_region
 }
-# "Forgot password" email triggers (one per user pool) - logs only.
+# Account email triggers (one per user pool) - logs only.
 module "tenant_custom_message_role" {
   source      = "./security/iam/cognito-custom-message"
   environment = var.env
@@ -1325,14 +1325,15 @@ module "pre_token_generation_fn" {
   environment = var.env
   role_arn    = module.pre_token_generation_role.role_arn
 }
-# Infra-owned zip Lambdas: the "forgot password" email as a link to each
-# app's reset page (attached to the pools only when they send through SES -
+# Infra-owned zip Lambdas: the account emails (invitation, reset link, code)
+# of each pool (attached to the pools only when they send through SES -
 # var.cognito_invites_via_ses).
 module "tenant_custom_message_fn" {
   source      = "./compute/lambda/cognito-custom-message"
   environment = var.env
   name        = "tenant-custom-message"
   role_arn    = module.tenant_custom_message_role.role_arn
+  app_url     = local.admin_app_url
   reset_url   = "${local.admin_app_url}/aterstall-losenord"
   language    = "sv"
 }
@@ -1341,6 +1342,7 @@ module "operator_custom_message_fn" {
   environment = var.env
   name        = "operator-custom-message"
   role_arn    = module.operator_custom_message_role.role_arn
+  app_url     = local.platform_admin_app_url
   reset_url   = "${local.platform_admin_app_url}/reset-password"
   language    = "en"
 }

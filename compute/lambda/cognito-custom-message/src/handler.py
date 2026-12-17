@@ -1,10 +1,17 @@
-"""Cognito custom message trigger - the "forgot password" email as a link.
+"""Cognito custom message trigger - every account email of a user pool.
 
 One function per user pool (config.tf):
 
-    tenant pool    Swedish, a link to the restaurant admin app's
-                   /aterstall-losenord page
-    operator pool  English, a link to Booqy Console's /reset-password page
+    tenant pool    Swedish, restaurant owners and staff
+    operator pool  English, Booqy Console operators
+
+    AdminCreateUser (and resend)  the invitation with the temporary password
+    ForgotPassword                a link to the app's reset page
+    ResendCode, VerifyUserAttribute,
+    UpdateUserAttribute           the verification code
+
+The layout and the copy are in emails.py. Other triggers, and messages that
+cannot be built (no APP_URL), keep the pool's own template.
 
 For ForgotPassword Cognito emails a 6-digit code. This trigger turns the
 email into a link that carries the code and the address in the URL
@@ -18,49 +25,27 @@ for the new password and sends email + code + password to Cognito
 (ConfirmForgotPassword). The code works once and for one hour; a newer
 request replaces it.
 
-Every other message (invitations, verification codes) is left to the pool's
-templates: the event comes back unchanged.
-
 Cognito only accepts a custom email from a pool that sends through SES
 (EmailSendingAccount DEVELOPER) - storage/cognito* attach this trigger only
-then. Without RESET_URL the email falls back to the plain code, which the
-apps also accept.
+then; without SES the pool templates (../templates) are sent. Without
+RESET_URL the email shows the plain code, which the apps also accept.
 
 Infra-owned and deployed as a zip by Terraform, like pre-token-generation:
-the trigger runs inside the ForgotPassword call, so a failing or placeholder
-function would break every password reset. No I/O, no dependencies.
+the trigger runs inside the Cognito call, so a failing or placeholder
+function would break every invitation and password reset. No I/O, no
+dependencies.
 """
 
-import html
 import os
 from urllib.parse import quote
 
-TEXTS = {
-    "sv": {
-        "account": "ditt konto",
-        "subject": "Välj ett nytt lösenord",
-        "body": (
-            "Hej!<br><br>"
-            "Vi har fått en begäran om ett nytt lösenord för {email} i restaurangens "
-            "adminpanel.<br><br>"
-            '<a href="{link}"><b>Välj ett nytt lösenord</b></a><br><br>'
-            "Länken fungerar en gång och i en timme. Har du inte bett om ett nytt "
-            "lösenord kan du bortse från det här mejlet - ditt lösenord ändras inte."
-        ),
-    },
-    "en": {
-        "account": "your account",
-        "subject": "Choose a new Booqy Console password",
-        "body": (
-            "Hi,<br><br>"
-            "We received a request for a new password for {email} in Booqy Console.<br><br>"
-            '<a href="{link}"><b>Choose a new password</b></a><br><br>'
-            "The link works once and for one hour. You still sign in with your "
-            "authenticator code afterwards. If you didn't ask for a new password, "
-            "ignore this email - your password stays the same."
-        ),
-    },
-}
+import emails
+
+CODE_TRIGGERS = (
+    "CustomMessage_ResendCode",
+    "CustomMessage_VerifyUserAttribute",
+    "CustomMessage_UpdateUserAttribute",
+)
 
 
 def reset_link(base_url, code_parameter, email):
@@ -71,27 +56,43 @@ def reset_link(base_url, code_parameter, email):
     return f"{base_url}#{fragment}"
 
 
+def _url(name):
+    return os.environ.get(name, "").strip().rstrip("/")
+
+
 def handler(event, context):
-    if event.get("triggerSource") != "CustomMessage_ForgotPassword":
-        return event
-
-    base_url = os.environ.get("RESET_URL", "").strip().rstrip("/")
-    if not base_url:
-        print("RESET_URL is not set - the reset email shows the plain code")
-        return event
-
-    texts = TEXTS.get(os.environ.get("LANGUAGE", "en"), TEXTS["en"])
+    source = event.get("triggerSource")
+    language = os.environ.get("LANGUAGE", "en")
     request = event.get("request") or {}
-    # Cognito replaces this placeholder with the code; it must appear in the
-    # message exactly once (inside the link).
-    code_parameter = request.get("codeParameter") or "{####}"
-    email = ((request.get("userAttributes") or {}).get("email") or "").strip()
+    attributes = request.get("userAttributes") or {}
+    # Cognito replaces these placeholders; the code one must appear in the
+    # message exactly once.
+    code = request.get("codeParameter") or "{####}"
 
-    link = reset_link(base_url, code_parameter, email)
+    if source == "CustomMessage_AdminCreateUser":
+        app_url = _url("APP_URL")
+        if not app_url:
+            print("APP_URL is not set - the pool template is used")
+            return event
+        kind, values = "invite", {
+            "name": attributes.get("name") or "",
+            "username": request.get("usernameParameter") or "{username}",
+            "code": code,
+            "link": app_url,
+        }
+    elif source == "CustomMessage_ForgotPassword":
+        base_url = _url("RESET_URL")
+        if base_url:
+            email = (attributes.get("email") or "").strip()
+            kind, values = "reset", {"account": email, "link": reset_link(base_url, code, email)}
+        else:
+            print("RESET_URL is not set - the reset email shows the plain code")
+            kind, values = "code", {"code": code}
+    elif source in CODE_TRIGGERS:
+        kind, values = "code", {"code": code}
+    else:
+        return event
+
     response = event.setdefault("response", {})
-    response["emailSubject"] = texts["subject"]
-    response["emailMessage"] = texts["body"].format(
-        email=html.escape(email or texts["account"]),
-        link=html.escape(link, quote=True),
-    )
+    response["emailSubject"], response["emailMessage"] = emails.render(kind, language, **values)
     return event
