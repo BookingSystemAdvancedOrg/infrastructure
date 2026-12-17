@@ -1,9 +1,11 @@
 # Dev A2A test (owner 2026-11-20, dev only): Amazon Connect hands a call on the phone test line to
 # the Booqy voice gateway as an external A2A agent with audio streaming (a2a-dev-test/, plan:
-# application/services/voice-gateway/CONNECT-A2A.md). Off unless a2a_dev_test_enabled; while it is
-# on, Fargate and the ALB cost about $0.095 per hour. The test number stays on the Stage 1 flow
-# until a2a_dev_test_live. Session: enabled -> push the image -> live -> test -> live false ->
-# enabled false (destroys everything here).
+# application/services/voice-gateway/CONNECT-A2A.md). Nothing exists unless a2a_dev_test_enabled.
+# a2a_dev_test_on is the one switch for a test session: on runs the gateway, its ALB and moves the
+# test number to the A2A flow (about $0.095 per hour); off stops Fargate, removes the ALB,
+# certificate and DNS record and puts the number back on the Stage 1 flow. Off keeps the image,
+# the Connect AI agent, the key and the secret, so on again is the same one line. enabled false
+# destroys everything here.
 
 variable "a2a_dev_test_enabled" {
   type        = bool
@@ -17,23 +19,16 @@ variable "a2a_dev_test_enabled" {
   }
 }
 
-variable "a2a_dev_test_live" {
+variable "a2a_dev_test_on" {
   type        = bool
-  description = "Moves the test line's number to the A2A test flow (false: the number stays on the Stage 1 flow)."
+  description = "The A2A test session switch: true runs the gateway and its ALB and gives the test number to the A2A flow; false stops them (no hourly cost) and the number goes back to the Stage 1 flow."
   sensitive   = false
   default     = false
 
   validation {
-    condition     = !var.a2a_dev_test_live || var.a2a_dev_test_enabled
-    error_message = "a2a_dev_test_live needs a2a_dev_test_enabled."
+    condition     = !var.a2a_dev_test_on || var.a2a_dev_test_enabled
+    error_message = "a2a_dev_test_on needs a2a_dev_test_enabled."
   }
-}
-
-variable "a2a_dev_test_gateway_count" {
-  type        = number
-  description = "Running voice gateway tasks in the A2A test (0 stops Fargate, keeps the rest)."
-  sensitive   = false
-  default     = 1
 }
 
 variable "a2a_dev_test_image_tag" {
@@ -76,14 +71,14 @@ module "a2a_dev_test" {
   tenant_context_policy_arn = module.tenant_context_policy.policy_arn
   speech_model_arn          = var.a2a_dev_test_speech_model_arn
   orchestrator_use_case     = var.a2a_dev_test_orchestrator_use_case
-  gateway_count             = var.a2a_dev_test_gateway_count
+  on                        = var.a2a_dev_test_on
   image_tag                 = var.a2a_dev_test_image_tag
 }
 
 output "a2a_dev_test" {
   description = "Dev A2A test: the wss endpoint, where to push the gateway image, the API key secret and the AI agent"
   value = try({
-    gateway_url        = module.a2a_dev_test[0].gateway_url
+    gateway_url        = var.a2a_dev_test_on ? module.a2a_dev_test[0].gateway_url : null
     ecr_repository_url = module.a2a_dev_test[0].ecr_repository_url
     api_key_secret_arn = module.a2a_dev_test[0].api_key_secret_arn
     agent_arn          = module.a2a_dev_test[0].agent_arn

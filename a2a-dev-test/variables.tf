@@ -57,9 +57,9 @@ variable "orchestrator_use_case" {
   type        = string
 }
 
-variable "gateway_count" {
-  description = "Running gateway tasks (0 stops Fargate while keeping everything else)"
-  type        = number
+variable "on" {
+  description = "Runs the gateway with its ALB, certificate and DNS record (false: none of them exist, no hourly cost)"
+  type        = bool
 }
 
 variable "image_tag" {
