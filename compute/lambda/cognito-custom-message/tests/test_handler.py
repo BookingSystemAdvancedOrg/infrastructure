@@ -175,8 +175,8 @@ class TemplateTest(unittest.TestCase):
         for kind, language in handler.emails.TEXTS:
             message = handler.emails.render(kind, language)[1]
             self.assertFalse(set(message) & {chr(0x2013), chr(0x2014)})
-            self.assertNotIn("&ndash;", message)
-            self.assertNotIn("&mdash;", message)
+            self.assertNotIn("&" + "ndash;", message)
+            self.assertNotIn("&" + "mdash;", message)
 
 
 if __name__ == "__main__":
