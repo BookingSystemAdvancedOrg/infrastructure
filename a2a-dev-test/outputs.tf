@@ -1,5 +1,5 @@
 output "contact_flow_id" {
-  description = "The A2A test flow (the root moves the test number to it when a2a_dev_test_live)"
+  description = "The A2A test flow (the root moves the test number to it when a2a_dev_test_on)"
   value       = aws_connect_contact_flow.a2a.contact_flow_id
 }
 

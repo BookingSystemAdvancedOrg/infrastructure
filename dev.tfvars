@@ -235,9 +235,10 @@ phone_test_line_location = { tenant_id = "01m4fqaga9r6s2e1pcx7t0wx3z", location_
 # gateway: the test flow had no Connect assistant step, so AMAZON.QInConnectIntent had no AI agent
 # session and the bot block fell to Error (the Stage 1 line). Live again with that step, the Lex
 # role's lexv2.aws.internal trust and flow logs (CloudWatch /aws/connect/<alias>, 14 days).
-a2a_dev_test_enabled       = true
-a2a_dev_test_gateway_count = 1
-a2a_dev_test_live          = true
+# Owner 2026-12-17: off between test sessions (the gateway and its ALB cost about 750 kr a month
+# while on). true = test calls go to the gateway, false = nothing billed by the hour.
+a2a_dev_test_enabled = true
+a2a_dev_test_on      = false
 
 # Billing (owner 2026-11-14): in advance on the 1st, the card charged
 # automatically (emailed with 10 days until a card is added), reminders at

@@ -1,11 +1,16 @@
 # The gateway's wss endpoint for the dev A2A test: ECS Fargate ARM64 behind an internet-facing ALB
 # (App Runner has no WebSockets), TLS on the ALB with an ACM certificate for voice-a2a.<platform
 # domain>, in the default VPC with a public IP on the task (dev has no NAT). About $0.095 per hour
-# while it exists (CONNECT-A2A dev test plan); gateway_count = 0 stops Fargate only.
+# while var.on (CONNECT-A2A dev test plan); off removes the service, ALB, certificate and DNS
+# record and keeps the cluster, task definition, roles, image and security groups (all free).
 #
 # The image: application CI builds services/voice-gateway/Dockerfile and pushes it to this module's
 # ECR repository (tag var.image_tag). Until then the tasks cannot start (the circuit breaker stops
 # the deployment) and Connect falls back to the Stage 1 flow.
+
+locals {
+  on = var.on ? 1 : 0
+}
 
 data "aws_vpc" "default" {
   default = true
@@ -272,7 +277,8 @@ resource "aws_vpc_security_group_egress_rule" "task_https" {
   cidr_ipv4         = "0.0.0.0/0"
 }
 
-resource "aws_lb" "gateway" {
+resource "aws_lb" "session" {
+  count                      = local.on
   name                       = local.name
   internal                   = false
   load_balancer_type         = "application"
@@ -283,7 +289,8 @@ resource "aws_lb" "gateway" {
   tags                       = { Environment = var.environment }
 }
 
-resource "aws_lb_target_group" "gateway" {
+resource "aws_lb_target_group" "session" {
+  count                = local.on
   name                 = "${local.prefix}vg-a2a"
   port                 = 8443
   protocol             = "HTTP"
@@ -301,7 +308,8 @@ resource "aws_lb_target_group" "gateway" {
   tags = { Environment = var.environment }
 }
 
-resource "aws_acm_certificate" "gateway" {
+resource "aws_acm_certificate" "session" {
+  count             = local.on
   domain_name       = local.hostname
   validation_method = "DNS"
   tags              = { Environment = var.environment }
@@ -313,7 +321,7 @@ resource "aws_acm_certificate" "gateway" {
 
 resource "aws_route53_record" "validation" {
   for_each = {
-    for o in aws_acm_certificate.gateway.domain_validation_options : o.domain_name => {
+    for o in flatten(aws_acm_certificate.session[*].domain_validation_options) : o.domain_name => {
       name   = o.resource_record_name
       type   = o.resource_record_type
       record = o.resource_record_value
@@ -327,39 +335,43 @@ resource "aws_route53_record" "validation" {
   allow_overwrite = true
 }
 
-resource "aws_acm_certificate_validation" "gateway" {
-  certificate_arn         = aws_acm_certificate.gateway.arn
+resource "aws_acm_certificate_validation" "session" {
+  count                   = local.on
+  certificate_arn         = aws_acm_certificate.session[0].arn
   validation_record_fqdns = [for r in aws_route53_record.validation : r.fqdn]
 }
 
-resource "aws_lb_listener" "https" {
-  load_balancer_arn = aws_lb.gateway.arn
+resource "aws_lb_listener" "session" {
+  count             = local.on
+  load_balancer_arn = aws_lb.session[0].arn
   port              = 443
   protocol          = "HTTPS"
   ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-2021-06"
-  certificate_arn   = aws_acm_certificate_validation.gateway.certificate_arn
+  certificate_arn   = aws_acm_certificate_validation.session[0].certificate_arn
   default_action {
     type             = "forward"
-    target_group_arn = aws_lb_target_group.gateway.arn
+    target_group_arn = aws_lb_target_group.session[0].arn
   }
 }
 
-resource "aws_route53_record" "gateway" {
+resource "aws_route53_record" "session" {
+  count   = local.on
   zone_id = var.platform_domain_zone_id
   name    = local.hostname
   type    = "A"
   alias {
-    name                   = aws_lb.gateway.dns_name
-    zone_id                = aws_lb.gateway.zone_id
+    name                   = aws_lb.session[0].dns_name
+    zone_id                = aws_lb.session[0].zone_id
     evaluate_target_health = false
   }
 }
 
-resource "aws_ecs_service" "gateway" {
+resource "aws_ecs_service" "session" {
+  count                             = local.on
   name                              = local.name
   cluster                           = aws_ecs_cluster.gateway.id
   task_definition                   = aws_ecs_task_definition.gateway.arn
-  desired_count                     = var.gateway_count
+  desired_count                     = 1
   launch_type                       = "FARGATE"
   health_check_grace_period_seconds = 60
   propagate_tags                    = "SERVICE"
@@ -369,7 +381,7 @@ resource "aws_ecs_service" "gateway" {
     assign_public_ip = true
   }
   load_balancer {
-    target_group_arn = aws_lb_target_group.gateway.arn
+    target_group_arn = aws_lb_target_group.session[0].arn
     container_name   = "gateway"
     container_port   = 8443
   }
@@ -378,5 +390,5 @@ resource "aws_ecs_service" "gateway" {
     rollback = false
   }
   tags       = { Environment = var.environment }
-  depends_on = [aws_lb_listener.https, aws_iam_role_policy.execution]
+  depends_on = [aws_lb_listener.session, aws_iam_role_policy.execution]
 }
