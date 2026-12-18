@@ -100,7 +100,7 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | GET | `/locations/{locationId}/catering/requests/{requestId}/customer` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/sign` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/sign/status` | NONE | catering-customer |
-| POST | `/locations/{locationId}/catering/requests/{requestId}/customer/accept` | NONE | catering-customer |
+| POST | `/locations/{locationId}/catering/requests/{requestId}/customer/accept` | NONE | catering-customer (retired, always 409 acceptance_not_allowed) |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/change` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/reject` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/checkout` | NONE | catering-customer |
