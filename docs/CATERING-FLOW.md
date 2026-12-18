@@ -40,10 +40,8 @@ document is what the handlers must implement for that to hold.
   device). A daily `{"action":"cert_check"}` schedule on catering-lifecycle
   publishes the RP certificate's days left (`BankIdCertDaysLeft`, alarm
   `bankid-cert-expiring` below 30).
-- **Simple acceptance** without BankID (C8), off by default per restaurant
-  (`allowSimpleAcceptance`): name, and for a company role + authority;
-  stored as locked evidence like a signature. Companies give the signatory
-  (name, role, authority) already in the request.
+- **BankID via Booqy is the only way to accept** (since 2026-12-18). Older simple
+  acceptances stay readable as locked evidence.
 - **No changes and no cancellation by the customer** after signing. Only the
   restaurant can cancel (illness/force majeure) → refund or credit note.
 - Capacity for a date is **checked** at submit and **reserved** when the
@@ -88,7 +86,7 @@ an `AUDIT#` entry in catering-request-history - in one
 | offer_sent (+ `sentToCustomerAt`, notice to the guest) | catering-offer | step 3: `POST …/offer/send` `{"version"}`; 409 `restaurant_signature_required` until the restaurant signed this version. Every new version needs a new restaurant signature |
 | requested → declined | catering-offer | `POST …/decline` |
 | requested → expired | catering-lifecycle | timer `request-expiry` |
-| offer_sent → signed | catering-customer | the guest's signature (`…/customer/sign/status`, `…/customer/accept`); a company is then invoiced by catering-lifecycle (→ confirmed) |
+| offer_sent → signed | catering-customer | the guest's signature (`…/customer/sign/status`; `…/customer/accept` is retired and always answers 409 `acceptance_not_allowed`); a company is then invoiced by catering-lifecycle (→ confirmed) |
 | offer_sent / signed → expired | catering-lifecycle | timer `offer-expiry` (at validUntil) |
 | signed → confirmed | catering-stripe-webhook | `checkout.session.completed` (paid) / `async_payment_succeeded` |
 | confirmed → delivered | catering-offer | `POST …/delivered` |
