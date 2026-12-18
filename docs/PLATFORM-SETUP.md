@@ -205,10 +205,11 @@ apps run on `*.cloudfront.net` and restaurants have no website URL yet.
       `shared/signing.py`), with Booqy's own RP certificate from SEB
       (decided 2026-12-08). No webhooks: the apps poll BankID. The secret
       `<env->catering/signing-provider` holds the settings (JSON).
-  - **Before going live**: the signed BankID RP agreement with SEB and
-    SEB's written confirmation that Booqy may sign on behalf of the
-    restaurants on its platform (BankID does not allow a "BankID-växel"
-    otherwise). Do not install the prod certificate without it.
+  - **Before going live**: the signed BankID RP agreement with SEB.
+    SEB confirmed 2026-12-18 that Booqy may sign on behalf of the
+    restaurants on its platform (the same certificate for every
+    restaurant; Booqy is the named signing party, the restaurant makes the
+    offer). Every offer is signed with BankID, there is no other way.
   - **Prod** (`catering/signing-provider`, empty until this is done):
     1. Download **BankID Keygen** from developers.bankid.com (Getting
        started, Order certificate) and create the certificate request
