@@ -14,6 +14,10 @@ variables {
   demo_request_enabled         = true
   demo_request_function_name   = "dev-demo-request"
   marketing_send_function_name = "dev-marketing-send"
+  order_payment_function_names = {
+    webhook = "dev-webhook-payment-intent"
+    status  = "dev-get-order"
+  }
 }
 
 run "logins_and_account_emails" {
@@ -81,5 +85,21 @@ run "stuck_campaigns" {
       && aws_cloudwatch_metric_alarm.marketing_send_run_failed.period == 600
     )
     error_message = "A campaign that fails 3 times in 10 minutes must alarm"
+  }
+}
+
+run "orders_paid_too_late" {
+  command = plan
+
+  assert {
+    condition = (
+      toset([for f in aws_cloudwatch_log_metric_filter.paid_order_problem : "${f.log_group_name} ${f.pattern}"]) == toset([
+        "/aws/lambda/dev-webhook-payment-intent ?PAID_ORDER_MISSING ?PAID_ORDER_LATE",
+        "/aws/lambda/dev-get-order ?PAID_ORDER_MISSING ?PAID_ORDER_LATE",
+      ])
+      && alltrue([for f in aws_cloudwatch_log_metric_filter.paid_order_problem : f.metric_transformation[0].name == aws_cloudwatch_metric_alarm.paid_order_problem.metric_name])
+      && aws_cloudwatch_metric_alarm.paid_order_problem.threshold == 1
+    )
+    error_message = "One guest paying for a lost or past order must alarm"
   }
 }

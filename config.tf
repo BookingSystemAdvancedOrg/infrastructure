@@ -2165,6 +2165,10 @@ module "silent_failures" {
   demo_request_enabled         = local.platform_domain_enabled
   demo_request_function_name   = local.platform_domain_enabled ? module.demo_request_fn[0].function_name : ""
   marketing_send_function_name = module.marketing.function_names["marketing-send"]
+  order_payment_function_names = {
+    webhook = module.webhook_payment_intent_fn.function_name
+    status  = module.get_order_fn.function_name
+  }
 }
 
 # Blue/green releases (CodeDeploy) for every container-image Lambda - see

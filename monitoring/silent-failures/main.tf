@@ -167,3 +167,45 @@ resource "aws_cloudwatch_metric_alarm" "marketing_send_run_failed" {
 
   depends_on = [aws_cloudwatch_log_metric_filter.marketing_send_run_failed]
 }
+
+# --- Orders paid too late -------------------------------------------------------------------
+
+# The guest paid, but the order is gone or its day has passed. Nothing is
+# refunded by itself, so a person must act on each one.
+resource "aws_cloudwatch_log_metric_filter" "paid_order_problem" {
+  for_each = var.order_payment_function_names
+
+  name           = "${each.value}-paid-order-problem"
+  log_group_name = "/aws/lambda/${each.value}"
+  pattern        = "?PAID_ORDER_MISSING ?PAID_ORDER_LATE"
+
+  metric_transformation {
+    name          = "PaidOrderProblem"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "paid_order_problem" {
+  alarm_name        = "${var.environment == "prod" ? "" : "${var.environment}-"}paid-order-problem"
+  alarm_description = "A guest paid for an order that is gone (PAID_ORDER_MISSING) or whose day has passed (PAID_ORDER_LATE). Search the webhook-payment-intent and get-order logs for the term, then have the restaurant refund the guest."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "PaidOrderProblem"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+  ok_actions    = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.paid_order_problem]
+}
