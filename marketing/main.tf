@@ -494,7 +494,12 @@ resource "aws_lambda_event_source_mapping" "reservations" {
     filter {
       pattern = jsonencode({
         eventName = ["INSERT", "MODIFY"]
-        dynamodb  = { NewImage = { status = { S = ["reserved", "arrived"] } } }
+        # Cancelled and missed bookings too: their held date is taken back.
+        dynamodb = { NewImage = { status = { S = [
+          "reserved", "arrived",
+          "cancelled_no_charge", "cancelled_by_restaurant", "cancelled_charged", "cancelled_charge_failed",
+          "no_show", "no_show_charged", "no_show_charge_failed",
+        ] } } }
       })
     }
   }
