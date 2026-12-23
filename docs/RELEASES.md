@@ -52,8 +52,17 @@ build by hand).
 Never apply by hand. `git revert <merge commit>` on `dev`, open the PR to
 `main`, read the plan comment, merge. A revert that destroys data (a
 table, a bucket with content) is not a rollback, it is a new change: read
-the plan. State is in S3 with a lock file; a run that died mid-apply leaves
-no lock behind (`use_lockfile`), re-run it.
+the plan.
+
+**Renames and new `count`:** CI first applies the ECR repositories alone
+(`-target`), and Terraform refuses a targeted apply while any resource has a
+moved address (`count` or `for_each` added to an existing resource, a rename, a
+`moved` block). Until the owner has applied
+`github-patches/infrastructure-ecr-only-when-new.patch` (next to the repos),
+give such a resource a new name instead.
+
+State is in S3 with a lock file; a run that died mid-apply leaves no lock
+behind (`use_lockfile`), re-run it.
 
 ## Re-running a release
 
@@ -74,11 +83,20 @@ Two SNS topics per environment, both emailing `alert_emails`
 
 | Topic | Region | Fires on |
 |---|---|---|
-| `platform-alerts` (`dev-platform-alerts`) | eu-north-1 | Lambda release rollbacks and failed releases, failed smoke tests, DLQ stuck and replay errors, SES bounce/complaint rate, SMS spend, API 5xx rate (> 5%, at least 5 errors in 5 min), API p99 latency (> 5 s, 10 of 15 min), uptime check (customer site, admin app, `/site-config` failing 2 of 3 runs), the uptime check Lambda erroring. OK emails when a metric alarm recovers |
+| `platform-alerts` (`dev-platform-alerts`) | eu-north-1 | Lambda release rollbacks and failed releases, failed smoke tests, DLQ stuck and replay errors, SES bounce/complaint rate, SMS spend, API 5xx rate (> 5%, at least 5 errors in 5 min), API p99 latency (> 5 s, 10 of 15 min), uptime check (customer site, admin app, `/site-config` failing 2 of 3 runs), the uptime check Lambda erroring, a failed email or SMS (notification), logins or account emails failing (Cognito triggers), a demo request that was not emailed, a campaign failing 3 times in 10 min. OK emails when a metric alarm recovers |
 | `platform-alerts-us-east-1` | us-east-1 | CloudFront 5xx rate (> 5% with at least 20 requests, 10 min) on the admin, customer and tenant-sites distributions. CloudFront metrics only exist in us-east-1 and an alarm can only notify a topic in its own region |
 
 Where to look when one arrives: CloudWatch Alarms in eu-north-1 (CloudFront:
 us-east-1), CodeDeploy deployments (`lambda-releases` app), the
 `uptime-check` Lambda's log (status and body of each failed request), the
-GitHub Actions run linked in the email. Alarms in production roll Lambda
-releases back; in dev the same alarms only email (no canary).
+GitHub Actions run linked in the email.
+
+Two queues keep failed work for a person and are never replayed:
+`notification-failed-notices-dlq` (emails and SMS to guests) and
+`marketing-sync-failed-events-dlq` (bounces and spam complaints), `dev-` in
+front in dev. Their alarm emails carry no message content. The messages do hold
+gift card codes and guests' addresses: read them in SQS, never copy them, and
+delete each one when it is handled.
+
+Alarms in production roll Lambda releases back; in dev the same alarms only
+email (no canary).

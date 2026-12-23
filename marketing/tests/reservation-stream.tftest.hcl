@@ -1,0 +1,78 @@
+# A cancelled or missed booking must reach marketing-sync, which takes its
+# held visit date back. Offline, plan only, as failed-events.tftest.hcl:
+#   terraform -chdir=marketing init -backend=false && terraform -chdir=marketing test
+
+provider "aws" {
+  region                      = "eu-north-1"
+  access_key                  = "test"
+  secret_key                  = "test"
+  skip_credentials_validation = true
+  skip_requesting_account_id  = true
+  skip_metadata_api_check     = true
+  skip_region_validation      = true
+}
+
+override_data {
+  target = data.aws_caller_identity.current
+  values = { account_id = "123456789012" }
+}
+
+override_resource {
+  target          = aws_sqs_queue.sync_failed_events
+  override_during = plan
+  values          = { arn = "arn:aws:sqs:eu-north-1:123456789012:dev-marketing-sync-failed-events-dlq" }
+}
+
+variables {
+  environment = "dev"
+  region      = "eu-north-1"
+  ecr_repository_urls = {
+    "marketing"        = "123456789012.dkr.ecr.eu-north-1.amazonaws.com/dev-marketing"
+    "marketing-public" = "123456789012.dkr.ecr.eu-north-1.amazonaws.com/dev-marketing-public"
+    "marketing-send"   = "123456789012.dkr.ecr.eu-north-1.amazonaws.com/dev-marketing-send"
+    "marketing-sync"   = "123456789012.dkr.ecr.eu-north-1.amazonaws.com/dev-marketing-sync"
+  }
+  tenant_table_name           = "dev-tenant"
+  location_table_name         = "dev-location"
+  location_id_index_name      = "byLocationId"
+  user_table_name             = "dev-user"
+  user_table_arn              = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-user"
+  menu_table_name             = "dev-menu"
+  menu_table_arn              = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-menu"
+  menu_image_base_url         = "https://www.example.se"
+  customer_site_url           = "https://www.example.se"
+  admin_app_url               = "https://admin.example.se"
+  reservation_table_name      = "dev-reservation"
+  reservation_stream_arn      = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-reservation/stream/1"
+  order_table_name            = "dev-order"
+  order_stream_arn            = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-order/stream/1"
+  ses_identity_arn            = "arn:aws:ses:eu-north-1:123456789012:identity/example.se"
+  from_address                = "noreply@example.se"
+  finance_table_name          = "dev-finance"
+  finance_table_arn           = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-finance"
+  request_guard_table_name    = "dev-request-guard"
+  request_guard_table_arn     = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-request-guard"
+  payment_intent_role_name    = "dev-payment-intent-role"
+  catering_requests_role_name = "dev-catering-requests-role"
+  bot_check_enforced          = false
+  site_waf_secret             = "test"
+  cloudfront_edge_secret      = "test"
+  alert_topic_arn             = "arn:aws:sns:eu-north-1:123456789012:dev-platform-alerts"
+}
+
+run "cancelled_and_missed_bookings_reach_marketing_sync" {
+  command = plan
+
+  plan_options {
+    target = [aws_lambda_event_source_mapping.reservations]
+  }
+
+  assert {
+    condition = toset(jsondecode(one(aws_lambda_event_source_mapping.reservations.filter_criteria[0].filter).pattern).dynamodb.NewImage.status.S) == toset([
+      "reserved", "arrived",
+      "cancelled_no_charge", "cancelled_by_restaurant", "cancelled_charged", "cancelled_charge_failed",
+      "no_show", "no_show_charged", "no_show_charge_failed",
+    ])
+    error_message = "marketing-sync must see reserved, arrived, cancelled and no-show bookings"
+  }
+}

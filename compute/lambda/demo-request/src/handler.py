@@ -13,6 +13,10 @@ is how long the form was open - a filled honeypot or a form sent within
 3 seconds is answered 200 like any other request and silently dropped, so a
 bot learns nothing.
 
+At most IP_MAX emails per IP_WINDOW seconds for one address and GLOBAL_MAX per
+GLOBAL_WINDOW seconds in total; above that the answer is 429. Best effort: the
+counter lives in memory, so each container counts for itself.
+
 The email goes to DEMO_RECIPIENT with Reply-To set to the person who asked,
 so answering it is just pressing Reply. No dependencies beyond boto3.
 """
@@ -23,6 +27,7 @@ import json
 import logging
 import os
 import re
+import time as clock
 from datetime import date, datetime, timedelta, timezone
 
 import boto3
@@ -44,6 +49,10 @@ ENVIRONMENT = os.environ.get("ENVIRONMENT", "prod")
 MAX_DAYS_AHEAD = 60
 EARLIEST, LATEST = "08:00", "17:00"
 MIN_ELAPSED_MS = 3000
+
+IP_MAX, IP_WINDOW = 5, 600
+GLOBAL_MAX, GLOBAL_WINDOW = 20, 3600
+_recent = []  # (time, ip) of the requests let through, never more than GLOBAL_MAX
 
 EMAIL_RE = re.compile(r"^[^\s@<>,;\"]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}$")
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
@@ -151,6 +160,17 @@ def validate(data):
     return out, errors
 
 
+def rate_limited(source_ip, now_s):
+    """The sender can forge source_ip (first entry of X-Forwarded-For); the
+    global cap holds anyway. Refused requests are not counted."""
+    _recent[:] = [(t, ip) for t, ip in _recent if t > now_s - GLOBAL_WINDOW]
+    from_ip = sum(1 for t, ip in _recent if ip == source_ip and t > now_s - IP_WINDOW)
+    if from_ip >= IP_MAX or len(_recent) >= GLOBAL_MAX:
+        return True
+    _recent.append((now_s, source_ip))
+    return False
+
+
 def swedish_date(day):
     return f"{WEEKDAYS[day.weekday()]} {day.day} {MONTHS[day.month - 1]} {day.year}"
 
@@ -237,6 +257,9 @@ def handler(event, context):
     # Behind CloudFront the function URL sees CloudFront's IP; the viewer's is
     # the first entry of X-Forwarded-For.
     source_ip = clean((headers.get("x-forwarded-for") or "").split(",")[0], 45)
+    if rate_limited(source_ip, clock.time()):
+        log.warning(json.dumps({"event": "demo_request_rate_limited"}))
+        return respond(429, {"error": "too_many_requests"})
     subject, text, body_html = build_email(fields, source_ip)
 
     try:

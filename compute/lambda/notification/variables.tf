@@ -10,6 +10,18 @@ variable "role_arn" {
   sensitive   = true
 }
 
+variable "role_name" {
+  description = "Name of the same role - failures.tf lets it send to the failed-notices queue"
+  type        = string
+  sensitive   = false
+}
+
+variable "alert_topic_arn" {
+  description = "SNS topic for the error and failed-notices alarms (monitoring/alerts)"
+  type        = string
+  sensitive   = false
+}
+
 variable "ecr_repository_url" {
   description = "Repository URL of the NotificationFn ECR repository (storage/ecr/notification) - the repo itself is owned there, not created in this module"
   type        = string

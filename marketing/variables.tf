@@ -173,3 +173,9 @@ variable "cloudfront_edge_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "alert_topic_arn" {
+  description = "SNS topic for the marketing-sync failed-events alarm (monitoring/alerts)"
+  type        = string
+  sensitive   = false
+}

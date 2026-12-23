@@ -56,6 +56,7 @@ def event(body, method="POST", b64=False, raw=None):
 
 class DemoRequestTest(unittest.TestCase):
     def setUp(self):
+        handler._recent.clear()  # the rate limit counts per container
         self.ses = mock.Mock()
         p1 = mock.patch.object(handler, "ses", return_value=self.ses)
         p2 = mock.patch.object(handler, "today_stockholm", return_value=TODAY)

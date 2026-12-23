@@ -1,0 +1,40 @@
+variable "environment" {
+  description = "The environment to deploy to (dev or prod)"
+  type        = string
+}
+
+variable "alert_topic_arn" {
+  description = "SNS topic the alarms email (monitoring/alerts)"
+  type        = string
+}
+
+variable "pre_token_generation_function_name" {
+  description = "The tenant pool's pre token generation trigger"
+  type        = string
+}
+
+variable "account_email_function_names" {
+  description = "The custom message trigger of each user pool (tenant, operator)"
+  type        = map(string)
+}
+
+variable "demo_request_enabled" {
+  description = "Whether the demo-request function exists (a plain bool, so the alarm count is known at plan time)"
+  type        = bool
+}
+
+variable "demo_request_function_name" {
+  description = "The demo-request function (used when demo_request_enabled)"
+  type        = string
+  default     = ""
+}
+
+variable "marketing_send_function_name" {
+  description = "The marketing-send function"
+  type        = string
+}
+
+variable "order_payment_function_names" {
+  description = "The functions that settle a paid order, by role (webhook, status page)"
+  type        = map(string)
+}

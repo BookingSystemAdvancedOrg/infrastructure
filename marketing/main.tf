@@ -494,7 +494,12 @@ resource "aws_lambda_event_source_mapping" "reservations" {
     filter {
       pattern = jsonencode({
         eventName = ["INSERT", "MODIFY"]
-        dynamodb  = { NewImage = { status = { S = ["reserved", "arrived"] } } }
+        # Cancelled and missed bookings too: their held date is taken back.
+        dynamodb = { NewImage = { status = { S = [
+          "reserved", "arrived",
+          "cancelled_no_charge", "cancelled_by_restaurant", "cancelled_charged", "cancelled_charge_failed",
+          "no_show", "no_show_charged", "no_show_charge_failed",
+        ] } } }
       })
     }
   }
@@ -591,4 +596,68 @@ resource "aws_lambda_permission" "ses_events" {
   qualifier     = aws_lambda_alias.live["marketing-sync"].name
   principal     = "events.amazonaws.com"
   source_arn    = aws_cloudwatch_event_rule.ses.arn
+}
+
+# An event marketing-sync could not handle after Lambda's own async retries is
+# kept, not dropped: a lost complaint means the guest is never suppressed and
+# keeps getting email. Not replayed (dlq-replay does not know this queue):
+# campaign counts would be added twice. Applies to these async invokes only,
+# not to the booking and order streams above.
+resource "aws_sqs_queue" "sync_failed_events" {
+  name                      = "${local.prefix}marketing-sync-failed-events-dlq"
+  message_retention_seconds = 1209600 # 14 days
+  sqs_managed_sse_enabled   = true
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_role_policy" "sync_failed_events" {
+  name = "failed-events-dlq-send"
+  role = aws_iam_role.fn["marketing-sync"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "KeepFailedSesEvents"
+      Effect   = "Allow"
+      Action   = "sqs:SendMessage"
+      Resource = aws_sqs_queue.sync_failed_events.arn
+    }]
+  })
+}
+
+resource "aws_lambda_function_event_invoke_config" "sync" {
+  function_name          = aws_lambda_function.fn["marketing-sync"].function_name
+  qualifier              = aws_lambda_alias.live["marketing-sync"].name
+  maximum_retry_attempts = 2
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.sync_failed_events.arn
+    }
+  }
+
+  # Lambda checks the role may send to the queue when this is saved.
+  depends_on = [aws_iam_role_policy.sync_failed_events]
+}
+
+resource "aws_cloudwatch_metric_alarm" "sync_failed_events" {
+  alarm_name          = "${aws_sqs_queue.sync_failed_events.name}-not-empty"
+  alarm_description   = "marketing-sync could not record a bounce, complaint or delivery of a marketing email. A guest who reported spam may still get email from that restaurant: check the marketing-sync logs, then the queue ${aws_sqs_queue.sync_failed_events.name}, and unsubscribe complaints by hand. The messages hold guests' addresses: do not copy them anywhere."
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  dimensions          = { QueueName = aws_sqs_queue.sync_failed_events.name }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+  ok_actions          = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
 }

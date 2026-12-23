@@ -30,6 +30,6 @@ variable "guest_table_arns" {
 }
 
 variable "catering_history_table_arn" {
-  description = "catering-request-history table ARN (export of the guest's events)"
+  description = "catering-request-history table ARN (export of the guest's events; UpdateItem is still denied by the table's own policy)"
   type        = string
 }
