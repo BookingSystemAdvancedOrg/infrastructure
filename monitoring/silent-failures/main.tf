@@ -209,3 +209,41 @@ resource "aws_cloudwatch_metric_alarm" "paid_order_problem" {
 
   depends_on = [aws_cloudwatch_log_metric_filter.paid_order_problem]
 }
+
+# The checkout took money from a gift card for an order that was never placed,
+# and giving it back failed. No job repeats it, so a person must act.
+resource "aws_cloudwatch_log_metric_filter" "gift_card_reverse_failed" {
+  name           = "${var.checkout_function_name}-gift-card-reverse-failed"
+  log_group_name = "/aws/lambda/${var.checkout_function_name}"
+  pattern        = "reverse_failed"
+
+  metric_transformation {
+    name          = "GiftCardReverseFailed"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "gift_card_reverse_failed" {
+  alarm_name        = "${var.environment == "prod" ? "" : "${var.environment}-"}gift-card-reverse-failed"
+  alarm_description = "A gift card may still be debited for an order that does not exist. Search the payment-intent logs for reverse_failed, take the orderId, and check the card's transactions for a redemption without a return."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "GiftCardReverseFailed"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+  ok_actions    = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.gift_card_reverse_failed]
+}

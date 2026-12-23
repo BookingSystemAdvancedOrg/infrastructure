@@ -38,3 +38,8 @@ variable "order_payment_function_names" {
   description = "The functions that settle a paid order, by role (webhook, status page)"
   type        = map(string)
 }
+
+variable "checkout_function_name" {
+  description = "The function that places an order and reserves its gift card (payment-intent)"
+  type        = string
+}

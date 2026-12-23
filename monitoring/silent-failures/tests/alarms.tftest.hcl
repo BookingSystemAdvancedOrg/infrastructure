@@ -18,6 +18,7 @@ variables {
     webhook = "dev-webhook-payment-intent"
     status  = "dev-get-order"
   }
+  checkout_function_name = "dev-payment-intent"
 }
 
 run "logins_and_account_emails" {
@@ -101,5 +102,19 @@ run "orders_paid_too_late" {
       && aws_cloudwatch_metric_alarm.paid_order_problem.threshold == 1
     )
     error_message = "One guest paying for a lost or past order must alarm"
+  }
+}
+
+run "gift_card_debit_not_given_back" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.gift_card_reverse_failed.log_group_name == "/aws/lambda/dev-payment-intent"
+      && aws_cloudwatch_log_metric_filter.gift_card_reverse_failed.pattern == "reverse_failed"
+      && aws_cloudwatch_log_metric_filter.gift_card_reverse_failed.metric_transformation[0].name == aws_cloudwatch_metric_alarm.gift_card_reverse_failed.metric_name
+      && aws_cloudwatch_metric_alarm.gift_card_reverse_failed.threshold == 1
+    )
+    error_message = "One gift card debit that could not be given back must alarm"
   }
 }
