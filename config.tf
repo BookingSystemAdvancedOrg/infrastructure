@@ -2169,6 +2169,7 @@ module "silent_failures" {
     webhook = module.webhook_payment_intent_fn.function_name
     status  = module.get_order_fn.function_name
   }
+  checkout_function_name = module.payment_intent_fn.function_name
 }
 
 # Blue/green releases (CodeDeploy) for every container-image Lambda - see
