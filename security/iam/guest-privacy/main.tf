@@ -78,10 +78,12 @@ resource "aws_iam_role_policy" "data" {
         Resource = var.guest_table_arns
       },
       {
-        # Export only: the guest's own catering events (request, signing).
-        Sid      = "CateringHistoryRead"
+        # Export: the guest's own catering events (request, signing). Erasure
+        # strips the guest's name, e-mail and address from the offer
+        # documents (OFFER#) with UpdateItem. No delete.
+        Sid      = "CateringHistoryRows"
         Effect   = "Allow"
-        Action   = "dynamodb:Query"
+        Action   = ["dynamodb:Query", "dynamodb:UpdateItem"]
         Resource = var.catering_history_table_arn
       },
     ]

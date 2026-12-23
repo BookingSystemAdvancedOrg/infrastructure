@@ -30,6 +30,6 @@ variable "guest_table_arns" {
 }
 
 variable "catering_history_table_arn" {
-  description = "catering-request-history table ARN (export of the guest's events)"
+  description = "catering-request-history table ARN (export of the guest's events, erasure of the offer documents)"
   type        = string
 }
