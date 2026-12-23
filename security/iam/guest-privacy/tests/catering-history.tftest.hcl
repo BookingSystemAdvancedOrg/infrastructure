@@ -1,5 +1,7 @@
 # A guest's erasure strips the offer documents in the catering history, so
 # guest-privacy needs UpdateItem there, and nothing wider (no put, no delete).
+# This checks the role only. The table's resource policy still denies the call,
+# see storage/dynamodb/catering-request-history/tests/append-only.tftest.hcl.
 # Mocked AWS, plan only (no AWS account, nothing created):
 #   terraform -chdir=security/iam/guest-privacy init -backend=false && terraform -chdir=security/iam/guest-privacy test
 
