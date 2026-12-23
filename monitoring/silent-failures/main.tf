@@ -1,0 +1,169 @@
+# Failures that no other alarm sees: the Cognito triggers (zips from this repo,
+# so no CodeDeploy canary and not in module.lambda_releases) and functions that
+# handle their own error, which keeps Lambda Errors at 0.
+
+locals {
+  cognito_triggers = merge(var.account_email_function_names, {
+    pre-token-generation = var.pre_token_generation_function_name
+  })
+}
+
+# --- Cognito triggers -----------------------------------------------------------------------
+
+# Not "any error": the trigger raises on purpose for an account without a
+# tenant or role, and that counts as a Lambda error too. Broken code fails
+# every login, so at least 3 errors and half of all calls.
+resource "aws_cloudwatch_metric_alarm" "pre_token_generation_error_rate" {
+  alarm_name          = "${var.pre_token_generation_function_name}-error-rate"
+  alarm_description   = "At least half of all restaurant logins and token refreshes fail in the pre-token-generation trigger (3 or more in 5 minutes). Check its logs: 'refusing tokens' is an account without tenant or role, anything else is a fault that locks restaurants out."
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 50
+  evaluation_periods  = 1
+  treat_missing_data  = "notBreaching"
+
+  metric_query {
+    id          = "rate"
+    expression  = "IF(errors >= 3 AND invocations > 0, 100 * errors / invocations, 0)"
+    label       = "Error rate (%)"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = { errors = "Errors", invocations = "Invocations" }
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = "AWS/Lambda"
+        metric_name = metric_query.value
+        period      = 300
+        stat        = "Sum"
+        dimensions  = { FunctionName = var.pre_token_generation_function_name }
+      }
+    }
+  }
+
+  alarm_actions = [var.alert_topic_arn]
+  ok_actions    = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "account_email_errors" {
+  for_each = var.account_email_function_names
+
+  alarm_name        = "${each.value}-errors"
+  alarm_description = "The ${each.key} account email trigger failed: an invitation, password reset or code was not sent. Check the ${each.value} logs."
+  namespace         = "AWS/Lambda"
+  metric_name       = "Errors"
+  dimensions        = { FunctionName = each.value }
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+  ok_actions    = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "cognito_trigger_throttles" {
+  for_each = local.cognito_triggers
+
+  alarm_name        = "${each.value}-throttles"
+  alarm_description = "${each.value} was throttled, so Cognito refused a login, refresh or account email. Check the account's Lambda concurrency."
+  namespace         = "AWS/Lambda"
+  metric_name       = "Throttles"
+  dimensions        = { FunctionName = each.value }
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+  ok_actions    = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# --- "Boka en demo" on the public page ------------------------------------------------------
+
+# The function answers a failed send with 502 on its Function URL: Lambda
+# Errors stays 0 (same as the Stripe webhooks, stripe-webhook-alarms.tf).
+resource "aws_cloudwatch_metric_alarm" "demo_request_5xx" {
+  count = var.demo_request_enabled ? 1 : 0
+
+  alarm_name        = "${var.demo_request_function_name}-url-5xx"
+  alarm_description = "A demo request from the public page was not emailed to Booqy; the visitor saw an error. Check the demo-request logs and the SES identity."
+  namespace         = "AWS/Lambda"
+  metric_name       = "Url5xxCount"
+  dimensions        = { FunctionName = var.demo_request_function_name }
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+  ok_actions    = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# --- marketing-send -------------------------------------------------------------------------
+
+# marketing-send catches a failing campaign so the others still go out, and
+# logs MARKETING_SEND_RUN_FAILED (text log format: a plain term pattern). It
+# runs every 2 minutes and the next run resumes, so one hiccup is fine; 3 in
+# 10 minutes is a campaign that is stuck.
+resource "aws_cloudwatch_log_metric_filter" "marketing_send_run_failed" {
+  name           = "${var.marketing_send_function_name}-run-failed"
+  log_group_name = "/aws/lambda/${var.marketing_send_function_name}"
+  pattern        = "MARKETING_SEND_RUN_FAILED"
+
+  metric_transformation {
+    name          = "MarketingSendRunFailed"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "marketing_send_run_failed" {
+  alarm_name        = "${var.marketing_send_function_name}-run-failed"
+  alarm_description = "A marketing campaign keeps failing and stays in 'sending' (3 failed runs in 10 minutes). Check the marketing-send logs for MARKETING_SEND_RUN_FAILED."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "MarketingSendRunFailed"
+
+  statistic           = "Sum"
+  period              = 600
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 3
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+  ok_actions    = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.marketing_send_run_failed]
+}

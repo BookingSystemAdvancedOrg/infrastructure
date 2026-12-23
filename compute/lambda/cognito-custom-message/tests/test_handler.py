@@ -1,6 +1,7 @@
 """Run: python3 -m unittest discover -s compute/lambda/cognito-custom-message/tests"""
 
 import os
+import re
 import sys
 import unittest
 from unittest import mock
@@ -97,8 +98,11 @@ class ForgotPasswordLinkTest(unittest.TestCase):
         self.assertEqual(result["response"]["emailSubject"], "Choose a new Booqy Console password")
 
 
-def invite(language="sv", name="Anna Svensson", app_url="https://app.example.se"):
-    e = event(trigger="CustomMessage_AdminCreateUser")
+HIDDEN_USERNAME = re.compile(r'<div style="display:none;[^"]*">\{username\}</div>')
+
+
+def invite(language="sv", name="Anna Svensson", app_url="https://app.example.se", email="anna@example.se"):
+    e = event(trigger="CustomMessage_AdminCreateUser", email=email)
     e["request"]["usernameParameter"] = "{username}"
     if name is not None:
         e["request"]["userAttributes"]["name"] = name
@@ -116,6 +120,24 @@ class InviteTest(unittest.TestCase):
             self.assertEqual(message.count("{####}"), 1)
             self.assertIn('href="https://app.example.se"', message)
             self.assertLess(len(message), 20000)
+
+    def test_the_address_is_shown_and_cognitos_user_name_is_hidden(self):
+        # In a pool that signs in with email, {username} can be a generated id.
+        for language in ("sv", "en"):
+            message = invite(language)["emailMessage"]
+            self.assertIn(">anna@example.se</div>", message)
+            self.assertEqual(len(HIDDEN_USERNAME.findall(message)), 1)
+
+    def test_the_address_is_escaped_and_never_a_placeholder(self):
+        message = invite(email="o'b&{####}{username}@example.se")["emailMessage"]
+        self.assertIn(">o&#x27;b&amp;####username@example.se</div>", message)
+        self.assertEqual(message.count("{####}"), 1)
+        self.assertEqual(message.count("{username}"), 1)
+
+    def test_without_an_address_the_row_says_which_one(self):
+        for email in (None, "", "{}"):
+            self.assertIn(">Adressen som det här mejlet skickades till</div>", invite(email=email)["emailMessage"])
+        self.assertIn(">The address this email was sent to</div>", invite("en", email=None)["emailMessage"])
 
     def test_the_greeting_uses_the_first_name(self):
         self.assertIn(">Välkommen, Anna</h1>", invite()["emailMessage"])
@@ -161,6 +183,7 @@ class TemplateTest(unittest.TestCase):
             template = self.read("templates", file_name)
             self.assertEqual(template.count("{####}"), 1, file_name)
             self.assertEqual(template.count("{username}"), int("invite" in file_name), file_name)
+            self.assertEqual(len(HIDDEN_USERNAME.findall(template)), int("invite" in file_name), file_name)
             self.assertEqual("__APP_URL__" in template, "invite" in file_name, file_name)
             self.assertNotIn("${", template)
 

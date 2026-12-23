@@ -8,8 +8,10 @@ render(kind, language, ...) returns (subject, html). Kinds:
     code    a plain verification code
 
 Cognito sends HTML only (no plain-text part), caps a message at 20 000
-characters and fills in {username} (the email address) and {####} (the
-temporary password or code).
+characters and fills in {username} and {####} (the temporary password or
+code). An invitation must contain both. {username} is Cognito's own user name,
+which in pools that sign in with email can be a generated id, so it is hidden
+and the invitation shows the address itself.
 
 The pool templates that Cognito uses when this trigger is not attached (no
 SES, e.g. dev) are the same emails written to ../templates/. After changing
@@ -43,7 +45,8 @@ TEXTS = {
         "title": "Välkommen till Booqy",
         "title_name": "Välkommen, {name}",
         "lead": "Ditt konto till restaurangens adminpanel är klart.",
-        "username": "E-post",
+        "account": "E-post",
+        "account_unknown": "Adressen som det här mejlet skickades till",
         "password": "Tillfälligt lösenord",
         "button": "Logga in",
         "note": "Första gången väljer du ett eget lösenord. Det tillfälliga lösenordet gäller i 7 dagar.",
@@ -54,7 +57,8 @@ TEXTS = {
         "title": "Welcome to Booqy Console",
         "title_name": "Welcome, {name}",
         "lead": "Your operator account is ready.",
-        "username": "Email",
+        "account": "Email",
+        "account_unknown": "The address this email was sent to",
         "password": "Temporary password",
         "button": "Sign in",
         "note": "At first sign-in you choose your own password and set up an authenticator app. "
@@ -190,9 +194,9 @@ def first_name(full_name):
 
 
 def render(kind, language, *, name="", username="", code="", link="", account=""):
-    """(subject, html) for one email. name and account are plain text (they
-    are escaped here), link is a URL, username and code are what Cognito
-    replaces."""
+    """(subject, html) for one email. name and account (the email address) are
+    plain text (they are escaped here), link is a URL, username and code are
+    what Cognito replaces."""
     if language not in ("sv", "en"):
         language = "en"
     texts = TEXTS[kind, language]
@@ -204,14 +208,17 @@ def render(kind, language, *, name="", username="", code="", link="", account=""
     note = _text(texts["note"], cls="muted", colour=MUTED, size=14, margin="0")
 
     if kind == "invite":
+        # Braces out, like the name: an address is never a placeholder.
+        address = account.replace("{", "").replace("}", "") or texts["account_unknown"]
         body = (
             _text(texts["lead"])
-            + _details(_detail(texts["username"], username, first=True)
+            + _details(_detail(texts["account"], html.escape(address), first=True)
                        + _detail(texts["password"], code, mono=True))
             + _button(texts["button"], href)
             + note
             + _text(f'<a class="muted" href="{href}" style="color:{MUTED};word-break:break-all">{href}</a>',
                     cls="muted", colour=MUTED, size=13, margin="16px 0 0")
+            + f'<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">{username}</div>'
         )
     elif kind == "reset":
         who = html.escape(account or texts["account"])

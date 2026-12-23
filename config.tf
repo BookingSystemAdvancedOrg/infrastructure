@@ -1652,6 +1652,8 @@ module "notification_fn" {
   environment            = var.env
   privacy_env            = local.privacy_env_notification
   role_arn               = module.notification_role.role_arn
+  role_name              = module.notification_role.role_name
+  alert_topic_arn        = module.alerts.topic_arn
   ecr_repository_url     = module.notification_ecr.notification_ecr_repository_url
   no_reply_email_address = local.no_reply_email
   admin_dashboard_url    = local.admin_app_url
@@ -2149,6 +2151,22 @@ module "alerts" {
   smoke_test_host   = var.smoke_test_host
 }
 
+# Cognito triggers, demo requests and stuck campaigns: failures that neither
+# module.lambda_releases nor scheduled-job-alarms.tf sees.
+module "silent_failures" {
+  source                             = "./monitoring/silent-failures"
+  environment                        = var.env
+  alert_topic_arn                    = module.alerts.topic_arn
+  pre_token_generation_function_name = module.pre_token_generation_fn.function_name
+  account_email_function_names = {
+    tenant   = module.tenant_custom_message_fn.function_name
+    operator = module.operator_custom_message_fn.function_name
+  }
+  demo_request_enabled         = local.platform_domain_enabled
+  demo_request_function_name   = local.platform_domain_enabled ? module.demo_request_fn[0].function_name : ""
+  marketing_send_function_name = module.marketing.function_names["marketing-send"]
+}
+
 # Blue/green releases (CodeDeploy) for every container-image Lambda - see
 # orchestration/lambda-releases. pre-token-generation is not listed: its
 # code ships from this repo and its alias follows Terraform directly.
@@ -2369,6 +2387,7 @@ module "marketing" {
   # marketing table: a policy on those functions' roles.
   payment_intent_role_name    = module.payment_intent_role.role_name
   catering_requests_role_name = module.catering_requests_role.role_name
+  alert_topic_arn             = module.alerts.topic_arn
 }
 
 # Stripe webhook endpoints - created in Stripe by Terraform, pointing straight

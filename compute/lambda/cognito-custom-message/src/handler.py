@@ -76,6 +76,7 @@ def handler(event, context):
             return event
         kind, values = "invite", {
             "name": attributes.get("name") or "",
+            "account": (attributes.get("email") or "").strip(),
             "username": request.get("usernameParameter") or "{username}",
             "code": code,
             "link": app_url,
