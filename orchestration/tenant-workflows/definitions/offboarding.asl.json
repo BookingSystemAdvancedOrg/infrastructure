@@ -48,6 +48,7 @@
     },
     "ListUsers": {
       "Type": "Task",
+      "Comment": "byTenant also returns the phone assistant's system row (USER#agent:<locationId>), which has no email and no Cognito user: only rows with an email are kept.",
       "Resource": "arn:aws:states:::aws-sdk:dynamodb:query",
       "Arguments": {
         "TableName": "${user_table}",
@@ -59,7 +60,7 @@
         }
       },
       "Assign": {
-        "users": "{% $states.result.Items %}"
+        "users": "{% [$states.result.Items[$exists(email)]] %}"
       },
       "Catch": [
         {

@@ -78,10 +78,15 @@ resource "aws_iam_role_policy" "data" {
         Resource = var.guest_table_arns
       },
       {
-        # Export only: the guest's own catering events (request, signing).
-        Sid      = "CateringHistoryRead"
+        # Export: the guest's own catering events (request, signing).
+        # UpdateItem is for erasure to strip the guest's name, e-mail and
+        # address from the offer documents (OFFER#), but it has NO EFFECT
+        # yet: the table's resource policy denies UpdateItem to everyone
+        # (storage/dynamodb/catering-request-history, DenyHistoryMutation),
+        # so those fields stay until that policy exempts this role.
+        Sid      = "CateringHistoryRows"
         Effect   = "Allow"
-        Action   = "dynamodb:Query"
+        Action   = ["dynamodb:Query", "dynamodb:UpdateItem"]
         Resource = var.catering_history_table_arn
       },
     ]

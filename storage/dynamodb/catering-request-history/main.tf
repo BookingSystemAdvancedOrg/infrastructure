@@ -61,9 +61,11 @@ resource "aws_dynamodb_table" "catering_request_history" {
   }
 }
 
-# Belt and braces on top of IAM (no role is granted these actions): an
-# explicit Deny for every principal, so even an admin session or a future
-# over-broad role can't edit or delete history items. PutItem stays allowed -
+# On top of IAM: an explicit Deny for every principal, so even an admin
+# session or an over-broad role can't edit or delete history items. It also
+# overrides the grants guest-privacy (UpdateItem) and data-retention
+# (UpdateItem, DeleteItem) have for personal data in the offer documents:
+# neither can strip or delete it here while this Deny has no exemption. PutItem stays allowed -
 # appending is the only way to change this table. Removing this policy is
 # itself a deliberate, auditable act (dynamodb:DeleteResourcePolicy).
 resource "aws_dynamodb_resource_policy" "append_only" {
