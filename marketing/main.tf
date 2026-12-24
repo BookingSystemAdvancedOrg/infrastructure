@@ -82,6 +82,7 @@ locals {
         FINANCE_TABLE_NAME            = var.finance_table_name
         MARKETING_MONTHLY_LIMIT       = tostring(var.monthly_email_limit)
         MARKETING_SEND_RATE           = tostring(var.send_rate)
+        MARKETING_SES_SHARE           = "0.7" # of the account's 24-hour SES quota: the rest is for booking confirmations
         MAIL_OUTBOX_BUCKET_NAME       = var.mail_outbox_bucket_name
       })
     }
@@ -176,6 +177,14 @@ locals {
         Effect   = "Allow"
         Action   = ["dynamodb:UpdateItem"]
         Resource = var.finance_table_arn
+      },
+      {
+        # How much of the account's 24-hour quota is used. The action has no
+        # resource level.
+        Sid      = "ReadSesQuota"
+        Effect   = "Allow"
+        Action   = ["ses:GetSendQuota"]
+        Resource = "*"
       },
     ], local.ses_statements, local.outbox_statements)
 
