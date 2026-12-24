@@ -380,6 +380,7 @@ module "manage_user_role" {
   user_pool_arn  = module.cognito.user_pool_arn
   region         = var.aws_region
 
+  tenant_table_arn          = module.tenant.table_arn
   user_backdrops_bucket_arn = module.user_backdrops.bucket_arn
   user_backdrops_table_arn  = module.user_backdrops_table.table_arn
 }

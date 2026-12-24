@@ -5,7 +5,7 @@ variable "environment" {
 }
 
 variable "user_table_arn" {
-  description = "ARN of the user DynamoDB table - the only resource this role is allowed to access"
+  description = "ARN of the user DynamoDB table - item-level access to the staff profiles"
   type        = string
   sensitive   = false
 }
@@ -30,6 +30,12 @@ variable "user_backdrops_bucket_arn" {
 
 variable "user_backdrops_table_arn" {
   description = "ARN of the user-backdrops table - a deleted user's items are deleted with them"
+  type        = string
+  sensitive   = false
+}
+
+variable "tenant_table_arn" {
+  description = "ARN of the tenant table - UpdateItem on TENANT# rows only, for the revoked users on the restaurant's PROFILE row"
   type        = string
   sensitive   = false
 }

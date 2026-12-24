@@ -67,6 +67,30 @@ resource "aws_iam_role_policy" "dynamodb_full" {
   })
 }
 
+# A deactivated, deleted or moved user loses access at once: manage-user notes
+# them in revokedSubs on the restaurant's PROFILE row, which every function
+# reads with the tenant (application shared/tenant.py). TENANT# rows only: never
+# the plan catalogue, slugs, domains or Stripe lookups.
+resource "aws_iam_role_policy" "revoke_access" {
+  name = "tenant-revoked-users"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "NoteRevokedUsers"
+        Effect   = "Allow"
+        Action   = "dynamodb:UpdateItem"
+        Resource = var.tenant_table_arn
+        Condition = {
+          "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["TENANT#*"] }
+        }
+      }
+    ]
+  })
+}
+
 resource "aws_iam_role_policy" "cognito_user_management" {
   name = "cognito-user-management"
   role = aws_iam_role.this.id
