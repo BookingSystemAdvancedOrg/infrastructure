@@ -902,14 +902,10 @@ resource "aws_cloudwatch_metric_alarm" "turn_cut" {
 # Two latency budgets (ADR-L): 2.5 s without tools, 3.0 s with a tool call.
 # IF(samples >= 5): p95 of a few turns is just the slowest one.
 resource "aws_cloudwatch_metric_alarm" "turn_latency" {
-  for_each = {
-    turn      = { name = "turn-latency-p95", metric = "TurnLatencyMs", ms = 2500, what = "without tools above 2.5 s" }
-    tool_turn = { name = "tool-turn-latency-p95", metric = "ToolTurnLatencyMs", ms = 3000, what = "with tools above 3 s" }
-  }
-  alarm_name          = "${local.name}-${each.value.name}"
-  alarm_description   = "Agent turn latency p95 ${each.value.what} for 15 minutes"
+  alarm_name          = "${local.name}-turn-latency-p95"
+  alarm_description   = "Agent turn latency p95 without tools above 2.5 s for 15 minutes"
   evaluation_periods  = 3
-  threshold           = each.value.ms
+  threshold           = 2500
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
@@ -917,7 +913,7 @@ resource "aws_cloudwatch_metric_alarm" "turn_latency" {
   metric_query {
     id          = "guarded"
     expression  = "IF(samples >= 5, p95)"
-    label       = "${each.value.metric} p95"
+    label       = "TurnLatencyMs p95"
     return_data = true
   }
 
@@ -927,7 +923,7 @@ resource "aws_cloudwatch_metric_alarm" "turn_latency" {
       id = metric_query.key
       metric {
         namespace   = "Booqy/PhoneAgent"
-        metric_name = each.value.metric
+        metric_name = "TurnLatencyMs"
         period      = 300
         stat        = metric_query.value
       }
@@ -939,7 +935,36 @@ resource "aws_cloudwatch_metric_alarm" "turn_latency" {
   }
 }
 
-moved {
-  from = aws_cloudwatch_metric_alarm.turn_latency
-  to   = aws_cloudwatch_metric_alarm.turn_latency["turn"]
+resource "aws_cloudwatch_metric_alarm" "tool_turn_latency" {
+  alarm_name          = "${local.name}-tool-turn-latency-p95"
+  alarm_description   = "Agent turn latency p95 with tools above 3 s for 15 minutes"
+  evaluation_periods  = 3
+  threshold           = 3000
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  metric_query {
+    id          = "guarded"
+    expression  = "IF(samples >= 5, p95)"
+    label       = "ToolTurnLatencyMs p95"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = { p95 = "p95", samples = "SampleCount" }
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = "Booqy/PhoneAgent"
+        metric_name = "ToolTurnLatencyMs"
+        period      = 300
+        stat        = metric_query.value
+      }
+    }
+  }
+
+  tags = {
+    Environment = var.environment
+  }
 }

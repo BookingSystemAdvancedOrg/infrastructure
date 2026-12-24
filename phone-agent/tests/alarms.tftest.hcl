@@ -66,8 +66,8 @@ run "latency_and_provider_error_thresholds" {
   command = plan
 
   assert {
-    condition = (aws_cloudwatch_metric_alarm.turn_latency["turn"].threshold == 2500
-    && aws_cloudwatch_metric_alarm.turn_latency["tool_turn"].threshold == 3000)
+    condition = (aws_cloudwatch_metric_alarm.turn_latency.threshold == 2500
+    && aws_cloudwatch_metric_alarm.tool_turn_latency.threshold == 3000)
     error_message = "Tool turns have their own latency budget"
   }
 
