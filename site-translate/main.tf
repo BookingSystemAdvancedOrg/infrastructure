@@ -263,7 +263,7 @@ resource "aws_cloudwatch_metric_alarm" "chars_high" {
 
 resource "aws_cloudwatch_metric_alarm" "budget_limited" {
   alarm_name          = "${local.function_name}-budget-limited"
-  alarm_description   = "site-translate hit a character budget: strings stay Swedish for some guests"
+  alarm_description   = "site-translate: a restaurant or platform character budget is used up, strings stay Swedish"
   namespace           = "Booqy/SiteTranslate"
   metric_name         = "BudgetLimited"
   statistic           = "Sum"
@@ -273,6 +273,44 @@ resource "aws_cloudwatch_metric_alarm" "budget_limited" {
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# A Translate failure answers 200 (the Errors alarm never sees it) and is not
+# cached, so a permanent fault (access, terminology) fails most misses in every
+# hour. A single throttle or a deadline burst stays quiet.
+resource "aws_cloudwatch_metric_alarm" "translate_errors" {
+  alarm_name          = "${local.function_name}-translate-errors"
+  alarm_description   = "site-translate: Amazon Translate keeps failing (at least 10 strings and half of the misses in an hour, 2 of 3 hours): check access and terminology"
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  metric_query {
+    id          = "failing"
+    expression  = "IF(errors >= 10 AND errors / misses >= 0.5, 1, 0)"
+    label       = "Translate failing"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = { errors = "TranslateErrors", misses = "Misses" }
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = "Booqy/SiteTranslate"
+        metric_name = metric_query.value
+        stat        = "Sum"
+        period      = 3600
+      }
+    }
+  }
 
   tags = {
     Environment = var.environment

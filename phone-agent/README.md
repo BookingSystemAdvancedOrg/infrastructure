@@ -28,7 +28,7 @@ simulators unless `var.voice_client`, `var.telephony_client`, `var.agent_model_c
 | EventBridge rule | `<prefix>phone-agent-call-ended-translate` | `booqy.phone-agent` / `PhoneCall.Ended` on the events bus to `phone-agent-translate:live`, 4 retries within 1 h, DLQ `<prefix>phone-agent-translate-dlq` (alarm at 1 message); function errors: 2 async retries within 1 h, then the same queue (on-failure destination) |
 | Function URL | on `phone-agent-call:live` | auth NONE (the function checks the endpoint key or the provider signature), BUFFERED |
 | Scheduler | `<prefix>phone-agent-sweep` (every 5 min), `<prefix>phone-agent-nightly` (03:00 Stockholm) | default group, own invoke role |
-| Alarms | Errors per function; `Booqy/PhoneAgent` BilledMinutes per day > `daily_minutes_alarm` (600, [NEEDS YOUR OK]); ProviderErrors > 5 in 5 min; TurnLatencyMs p95 > 2500 ms for 15 min | metrics written as CloudWatch Embedded Metric Format log lines (no PutMetricData) |
+| Alarms | Errors for `phone-agent` and `phone-agent-call` (jobs and translate: their DLQ, `<prefix>phone-agent-jobs-dlq` / `-translate-dlq`, at 1 message after 2 async retries; the jobs queue keeps messages 6 h so its alarm clears); `Booqy/PhoneAgent` BilledMinutes per day > `daily_minutes_alarm` (600, [NEEDS YOUR OK]); ProviderErrors > 5 in 5 min or >= 3 in 1 h; TurnCut (turn out of time) >= 5 in 1 h; p95 for 15 min of TurnLatencyMs (no tools) > 2500 ms and ToolTurnLatencyMs > 3000 ms, counted from 5 turns per 5 min | metrics written as CloudWatch Embedded Metric Format log lines (no PutMetricData) |
 
 ## IAM (new roles; no existing role changed)
 
@@ -57,6 +57,7 @@ New row 2026-11-13, approved by the owner the same day: `phone-agent` / `Endpoin
 | phone-agent-translate (new role, 2026-11-18) | TranslateTurns | translate:TranslateText | `*` (the action has no resource without custom terminology or parallel data) |
 | phone-agent-translate | CallTurns | dynamodb:GetItem, Query, UpdateItem | the phone-agent table (not its indexes) |
 | phone-agent-translate | translate-dlq / FailedEvents | sqs:SendMessage | `<prefix>phone-agent-translate-dlq` (the on-failure destination) |
+| phone-agent-jobs | jobs-dlq / FailedEvents | sqs:SendMessage | `<prefix>phone-agent-jobs-dlq` (the on-failure destination) |
 | phone-agent-translate | cloudwatch-logs | logs:CreateLogStream, PutLogEvents | own log group |
 | events.amazonaws.com | lambda permission AllowCallEndedRule | lambda:InvokeFunction | `phone-agent-translate:live`, source = the rule |
 

@@ -479,8 +479,9 @@ resource "aws_scheduler_schedule" "send" {
 
 # --- marketing-sync: bookings and orders -----------------------------------------------------
 
-# Statistics are best effort: a failing batch is retried a few times and
-# then dropped (no DLQ) rather than holding the stream.
+# A failing batch is retried a few times and then let go rather than holding
+# the stream. Lambda puts a pointer to it (shard and sequence numbers, no
+# guest data) in sync_dropped_records, which alarms.
 resource "aws_lambda_event_source_mapping" "reservations" {
   event_source_arn               = var.reservation_stream_arn
   function_name                  = aws_lambda_alias.live["marketing-sync"].arn
@@ -489,6 +490,12 @@ resource "aws_lambda_event_source_mapping" "reservations" {
   maximum_retry_attempts         = 3
   bisect_batch_on_function_error = true
   function_response_types        = ["ReportBatchItemFailures"]
+
+  destination_config {
+    on_failure {
+      destination_arn = aws_sqs_queue.sync_dropped_records.arn
+    }
+  }
 
   filter_criteria {
     filter {
@@ -504,8 +511,8 @@ resource "aws_lambda_event_source_mapping" "reservations" {
     }
   }
 
-  # Lambda validates stream access when the mapping is created.
-  depends_on = [aws_iam_role_policy.fn]
+  # Lambda validates stream and queue access when the mapping is saved.
+  depends_on = [aws_iam_role_policy.fn, aws_iam_role_policy.sync_dropped_records]
 }
 
 resource "aws_lambda_event_source_mapping" "orders" {
@@ -517,6 +524,12 @@ resource "aws_lambda_event_source_mapping" "orders" {
   bisect_batch_on_function_error = true
   function_response_types        = ["ReportBatchItemFailures"]
 
+  destination_config {
+    on_failure {
+      destination_arn = aws_sqs_queue.sync_dropped_records.arn
+    }
+  }
+
   filter_criteria {
     filter {
       pattern = jsonencode({
@@ -526,7 +539,52 @@ resource "aws_lambda_event_source_mapping" "orders" {
     }
   }
 
-  depends_on = [aws_iam_role_policy.fn]
+  depends_on = [aws_iam_role_policy.fn, aws_iam_role_policy.sync_dropped_records]
+}
+
+# Not replayed (dlq-replay does not know this queue): the stream keeps a
+# record for 24 hours only. Own queue: sync_failed_events is about complaints.
+resource "aws_sqs_queue" "sync_dropped_records" {
+  name                      = "${local.prefix}marketing-sync-dropped-records-dlq"
+  message_retention_seconds = 1209600 # 14 days
+  sqs_managed_sse_enabled   = true
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_role_policy" "sync_dropped_records" {
+  name = "dropped-records-dlq-send"
+  role = aws_iam_role.fn["marketing-sync"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "KeepDroppedStreamRecords"
+      Effect   = "Allow"
+      Action   = "sqs:SendMessage"
+      Resource = aws_sqs_queue.sync_dropped_records.arn
+    }]
+  })
+}
+
+resource "aws_cloudwatch_metric_alarm" "sync_dropped_records" {
+  alarm_name          = "${aws_sqs_queue.sync_dropped_records.name}-not-empty"
+  alarm_description   = "marketing-sync gave up on a booking or paid order after 3 retries: its statistics, sign-up or used discount code was not recorded. Search the marketing-sync logs for 'record failed' to find the cause. The message in ${aws_sqs_queue.sync_dropped_records.name} points to the stream records, which can be read for 24 hours. Delete the message when it is handled."
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  dimensions          = { QueueName = aws_sqs_queue.sync_dropped_records.name }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
 }
 
 # --- SES events: bounces and complaints suppress addresses -------------------------------------
@@ -602,7 +660,7 @@ resource "aws_lambda_permission" "ses_events" {
 # kept, not dropped: a lost complaint means the guest is never suppressed and
 # keeps getting email. Not replayed (dlq-replay does not know this queue):
 # campaign counts would be added twice. Applies to these async invokes only,
-# not to the booking and order streams above.
+# not to the booking and order streams above (sync_dropped_records).
 resource "aws_sqs_queue" "sync_failed_events" {
   name                      = "${local.prefix}marketing-sync-failed-events-dlq"
   message_retention_seconds = 1209600 # 14 days

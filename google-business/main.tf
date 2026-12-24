@@ -166,6 +166,13 @@ locals {
         Resource = var.marketing_table_arn
       },
       {
+        # on_failure of the async invoke config below: failed jobs are kept.
+        Sid      = "FailedJobsToDlq"
+        Effect   = "Allow"
+        Action   = ["sqs:SendMessage"]
+        Resource = aws_sqs_queue.dlq.arn
+      },
+      {
         # Review SMS go through notification:live, never SNS directly.
         Sid      = "InvokeNotification"
         Effect   = "Allow"
@@ -351,6 +358,22 @@ resource "aws_lambda_alias" "live" {
   }
 }
 
+# Every jobs invoke is async: after Lambda's retries the event lands on the DLQ
+# (schedule and rule DLQs only cover delivery failures).
+resource "aws_lambda_function_event_invoke_config" "jobs" {
+  function_name          = aws_lambda_function.fn["google-business-jobs"].function_name
+  qualifier              = aws_lambda_alias.live["google-business-jobs"].name
+  maximum_retry_attempts = 2
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.dlq.arn
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.fn]
+}
+
 # --- scheduler: hourly sync + one-time review schedules -----------------------------------
 
 resource "aws_scheduler_schedule_group" "reviews" {
@@ -491,8 +514,9 @@ resource "aws_sqs_queue_policy" "dlq" {
 
 # --- alarms --------------------------------------------------------------------------------
 
+# Only the API: a failed job retries and ends on the DLQ, which is alarmed.
 resource "aws_cloudwatch_metric_alarm" "errors" {
-  for_each            = local.functions
+  for_each            = { for k, v in local.functions : k => v if k == "google-business" }
   alarm_name          = "${local.prefix}${each.key}-errors"
   alarm_description   = "${each.key} Lambda errors"
   namespace           = "AWS/Lambda"
@@ -513,13 +537,34 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
 
 resource "aws_cloudwatch_metric_alarm" "dlq" {
   alarm_name          = "${local.prefix}google-business-dlq"
-  alarm_description   = "Review request events or schedules that could not be delivered"
+  alarm_description   = "Google Business jobs that failed all retries, or events and schedules that could not be delivered"
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateNumberOfMessagesVisible"
   dimensions          = { QueueName = aws_sqs_queue.dlq.name }
   statistic           = "Maximum"
   period              = 300
   evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# The hourly sync succeeds even when every push fails; google-business-jobs emits
+# this for faults no restaurant can fix. 2 of 3 hours lets one blip pass.
+resource "aws_cloudwatch_metric_alarm" "sync_platform" {
+  alarm_name          = "${local.name}-sync-platform"
+  alarm_description   = "Opening hours are not syncing to Google: check the OAuth client, API access and quota"
+  namespace           = "Booqy/GoogleBusiness"
+  metric_name         = "SyncPlatformFailed"
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
   threshold           = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"

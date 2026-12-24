@@ -476,10 +476,105 @@ resource "aws_scheduler_schedule" "jobs" {
   }
 }
 
+# --- failed background jobs ----------------------------------------------------------------
+
+# meta-ads-jobs:live invoked asynchronously (insights, sweep): after Lambda's own
+# retries the event goes to this queue. The publish workflow invokes it
+# synchronously, so its retried Meta errors never land here.
+resource "aws_sqs_queue" "jobs_dlq" {
+  name                      = "${local.jobs_function_name}-dlq"
+  message_retention_seconds = 1209600
+  sqs_managed_sse_enabled   = true
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_role_policy" "jobs_dlq" {
+  name = "jobs-dlq"
+  role = aws_iam_role.fn["meta-ads-jobs"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "FailedJobs"
+      Effect   = "Allow"
+      Action   = "sqs:SendMessage"
+      Resource = aws_sqs_queue.jobs_dlq.arn
+    }]
+  })
+}
+
+resource "aws_lambda_function_event_invoke_config" "jobs" {
+  function_name                = aws_lambda_function.fn["meta-ads-jobs"].function_name
+  qualifier                    = aws_lambda_alias.live["meta-ads-jobs"].name
+  maximum_retry_attempts       = 2
+  maximum_event_age_in_seconds = 3600
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.jobs_dlq.arn
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.jobs_dlq]
+}
+
 # --- alarms --------------------------------------------------------------------------------
 
+resource "aws_cloudwatch_metric_alarm" "jobs_dlq" {
+  alarm_name          = aws_sqs_queue.jobs_dlq.name
+  alarm_description   = "A Meta ads job (nightly insights or the kill switch sweep) crashed or timed out on every attempt. Check the ${local.jobs_function_name} logs, then purge the queue."
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  dimensions          = { QueueName = aws_sqs_queue.jobs_dlq.name }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# Per-restaurant failures the jobs catch and count (functions/meta-ads-jobs
+# _metric, same names). The sweep runs every 15 minutes and tries again by
+# itself, so those alarm on 2 of the last 3 sweeps; the others have no later try.
+resource "aws_cloudwatch_metric_alarm" "jobs" {
+  for_each = {
+    KillSwitchPauseFailed = { name = "kill-switch-pause-failed", sweep = true, text = "The kill switch is on but a restaurant's ads could not be paused, so they may still spend money. Pause them in Meta Ads Manager." }
+    CapPauseFailed        = { name = "cap-pause-failed", sweep = true, text = "A restaurant reached its monthly cap but its ads could not be paused, so they may still spend money. Pause them in Meta Ads Manager." }
+    PublishRestartFailed  = { name = "publish-restart-failed", sweep = true, text = "The sweep cannot check a restaurant's stuck Meta ad publishes." }
+    PublishStartFailed    = { name = "publish-start-failed", sweep = false, text = "A Meta ad publish could not be started and the campaign was marked failed." }
+    InsightsFailed        = { name = "insights-failed", sweep = false, text = "Nightly Meta insights failed twice for a restaurant, so its spend and cap are not up to date. Run ${local.jobs_function_name} again with job insights and that day." }
+  }
+
+  alarm_name          = "${local.prefix}meta-ads-${each.value.name}"
+  alarm_description   = each.value.text
+  namespace           = "Booqy/MetaAds"
+  metric_name         = each.key
+  statistic           = "Sum"
+  period              = each.value.sweep ? 900 : 300
+  evaluation_periods  = each.value.sweep ? 3 : 1
+  datapoints_to_alarm = each.value.sweep ? 2 : 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# Not meta-ads-jobs: its publish tasks raise on purpose so the workflow retries
+# them. publish_failed, jobs_dlq and the jobs alarms above cover it.
 resource "aws_cloudwatch_metric_alarm" "errors" {
-  for_each            = local.functions
+  for_each            = { for name, fn in local.functions : name => fn if name != "meta-ads-jobs" }
   alarm_name          = "${local.prefix}${each.key}-errors"
   alarm_description   = "${each.key} Lambda errors"
   namespace           = "AWS/Lambda"
@@ -500,7 +595,7 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
 
 resource "aws_cloudwatch_metric_alarm" "publish_failed" {
   alarm_name          = "${local.state_machine_name}-failed"
-  alarm_description   = "Meta ads publish executions that failed"
+  alarm_description   = "Meta ads publish executions that failed (a refusal such as the kill switch ends as Refused and is not counted)"
   namespace           = "AWS/States"
   metric_name         = "ExecutionsFailed"
   dimensions          = { StateMachineArn = aws_sfn_state_machine.publish.arn }

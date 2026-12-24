@@ -8,7 +8,8 @@
 #      itself isn't doing its job:
 #        - a DLQ message has been sitting for more than two replay
 #          intervals (replay not running, or stuck on it),
-#        - the replay Lambda itself is erroring.
+#        - the replay Lambda itself keeps erroring,
+#        - the replay gave up on a message but could not email about it.
 #
 # Alarms deliberately don't fire on "a message arrived in a DLQ": arrivals
 # are expected occasionally and the scheduled replay handles most of them
@@ -114,16 +115,19 @@ resource "aws_cloudwatch_metric_alarm" "dlq_stuck" {
   }
 }
 
+# Two of three replay intervals: one failed run is retried by Lambda and
+# redone by the next run.
 resource "aws_cloudwatch_metric_alarm" "replay_errors" {
   alarm_name        = "${local.prefix}dlq-replay-errors"
-  alarm_description = "The dlq-replay Lambda itself failed - failed background work is not being redelivered."
+  alarm_description = "The dlq-replay Lambda itself failed in two of the last three replay intervals (${var.replay_interval_minutes} minutes each) - failed background work is not being redelivered. Check its logs."
   namespace         = "AWS/Lambda"
   metric_name       = "Errors"
   dimensions        = { FunctionName = var.replay_function_name }
 
   statistic           = "Sum"
-  period              = 300
-  evaluation_periods  = 1
+  period              = var.replay_interval_minutes * 60
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
   comparison_operator = "GreaterThanThreshold"
   threshold           = 0
   treat_missing_data  = "notBreaching"
@@ -133,6 +137,44 @@ resource "aws_cloudwatch_metric_alarm" "replay_errors" {
   tags = {
     Environment = var.environment
   }
+}
+
+# The replay emails once when it gives up on a message, then parks it. If that
+# one email cannot be sent it logs escalation_failed (text log format: a plain
+# term pattern), and this alarm is the only sign of the parked message.
+resource "aws_cloudwatch_log_metric_filter" "replay_escalation_failed" {
+  name           = "${var.replay_function_name}-escalation-failed"
+  log_group_name = "/aws/lambda/${var.replay_function_name}"
+  pattern        = "escalation_failed"
+
+  metric_transformation {
+    name          = "DlqReplayEscalationFailed"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "replay_escalation_failed" {
+  alarm_name        = "${var.replay_function_name}-escalation-failed"
+  alarm_description = "dlq-replay gave up on a message and could not email about it. Search its logs for escalation_failed: the line names the queue and messageId. The message stays parked in that queue until it expires (14 days)."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "DlqReplayEscalationFailed"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = ["${aws_sns_topic.alerts.arn}"]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.replay_escalation_failed]
 }
 
 # --- messaging guardrails -------------------------------------------------------
@@ -270,7 +312,7 @@ resource "aws_cloudwatch_metric_alarm" "sms_spend" {
   evaluation_periods  = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
   threshold           = var.sms_monthly_spend_limit_usd * 0.8
-  treat_missing_data  = "notBreaching"
+  treat_missing_data  = "ignore" # published only when SMS are sent: a quiet hour must not reset it and mail again
 
   alarm_actions = ["${aws_sns_topic.alerts.arn}"]
 
@@ -294,7 +336,7 @@ resource "aws_cloudwatch_metric_alarm" "sms_spend_half" {
   evaluation_periods  = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
   threshold           = var.sms_monthly_spend_limit_usd * 0.5
-  treat_missing_data  = "notBreaching"
+  treat_missing_data  = "ignore" # as sms_spend above
 
   alarm_actions = ["${aws_sns_topic.alerts.arn}"]
 

@@ -325,7 +325,7 @@ variable "billing_invoicing_schedule" {
 }
 variable "billing_dunning_schedule" {
   type        = string
-  description = "EventBridge Scheduler expression (UTC) for the dunning task: platform-tenants sends the payment reminders (restaurant and operators), charges the reminder fee, förseningsersättning and interest, emails the operators' daily overdue summary, and handles the Free plan and try-outs."
+  description = "EventBridge Scheduler expression (UTC) for the dunning task: platform-tenants sends the payment reminders (restaurant and operators), charges the reminder fee, förseningsersättning and interest, emails the operators' overdue list (prod, when new or weekly), and handles the Free plan and try-outs."
   sensitive   = false
   default     = "cron(0 5 * * ? *)"
 }

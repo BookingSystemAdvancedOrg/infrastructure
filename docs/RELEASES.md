@@ -83,20 +83,22 @@ Two SNS topics per environment, both emailing `alert_emails`
 
 | Topic | Region | Fires on |
 |---|---|---|
-| `platform-alerts` (`dev-platform-alerts`) | eu-north-1 | Lambda release rollbacks and failed releases, failed smoke tests, DLQ stuck and replay errors, SES bounce/complaint rate, SMS spend, API 5xx rate (> 5%, at least 5 errors in 5 min), API p99 latency (> 5 s, 10 of 15 min), uptime check (customer site, admin app, `/site-config` failing 2 of 3 runs), the uptime check Lambda erroring, a failed email or SMS (notification), logins or account emails failing (Cognito triggers), a demo request that was not emailed, a campaign failing 3 times in 10 min. No email when an alarm recovers or is created: see the alarm state in CloudWatch |
-| `platform-alerts-us-east-1` | us-east-1 | CloudFront 5xx rate (> 5% with at least 20 requests, 10 min) on the admin, customer and tenant-sites distributions. CloudFront metrics only exist in us-east-1 and an alarm can only notify a topic in its own region |
+| `platform-alerts` (`dev-platform-alerts`) | eu-north-1 | Lambda release rollbacks and failed releases, failed smoke tests, DLQ stuck, the replay failing in 2 of 3 intervals or unable to email about a message it gave up on, SES bounce/complaint rate, SMS spend, API 5xx rate (> 5%, at least 5 errors in 5 min), API p99 latency (> 5 s with at least 5 requests that slow per 5 min, 10 of 15 min), uptime check (customer site, public customer distribution when `smoke_test_host` is set, admin app, `/site-config` failing 2 of 3 runs), the uptime check Lambda erroring, a failed email or SMS (notification), logins or account emails failing (Cognito triggers), a demo request that was not emailed, a campaign failing 3 times in 10 min, a discount code used by two paid orders, a booking or order marketing-sync dropped, a Stripe webhook answering 5xx in 2 separate 15 min windows within 6 h, a failed scheduled job (booking reminders: 2 of 3 runs), an unexpected error in the accounting export, BankID failing (3 lost polls in 5 min, or one failed start or refused certificate). No email when an alarm recovers or is created: see the alarm state in CloudWatch |
+| `platform-alerts-us-east-1` | us-east-1 | CloudFront 5xx rate (> 5% with at least 20 requests, 10 min) on the admin, customer and tenant-sites distributions. CloudFront metrics only exist in us-east-1 and an alarm can only notify a topic in its own region. An emptied bucket answers 403/404, not 5xx: the uptime check and the smoke test see that |
 
 Where to look when one arrives: CloudWatch Alarms in eu-north-1 (CloudFront:
 us-east-1), CodeDeploy deployments (`lambda-releases` app), the
 `uptime-check` Lambda's log (status and body of each failed request), the
 GitHub Actions run linked in the email.
 
-Two queues keep failed work for a person and are never replayed:
-`notification-failed-notices-dlq` (emails and SMS to guests) and
-`marketing-sync-failed-events-dlq` (bounces and spam complaints), `dev-` in
-front in dev. Their alarm emails carry no message content. The messages do hold
-gift card codes and guests' addresses: read them in SQS, never copy them, and
-delete each one when it is handled.
+Three queues keep failed work for a person and are never replayed:
+`notification-failed-notices-dlq` (emails and SMS to guests),
+`marketing-sync-failed-events-dlq` (bounces and spam complaints) and
+`marketing-sync-dropped-records-dlq` (pointers to bookings and paid orders
+missing from the marketing figures; the stream records behind them last 24
+hours), `dev-` in front in dev. Their alarm emails carry no message content.
+The messages in the first two do hold gift card codes and guests' addresses:
+read them in SQS, never copy them, and delete each one when it is handled.
 
 Alarms in production roll Lambda releases back; in dev the same alarms only
 email (no canary).

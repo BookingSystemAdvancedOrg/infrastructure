@@ -2,8 +2,7 @@
 # pre-token-generation) runs every 5 minutes, loads the customer site and
 # the admin app and calls GET /site-config, and reports each check as a
 # CloudWatch metric (Booqy/Uptime, CheckFailed = 0 or 1 per check). One alarm
-# per check emails the alerts topic when two of the last three runs failed,
-# and again when it recovers.
+# per check emails the alerts topic when two of the last three runs failed.
 #
 # Chosen over a CloudWatch Synthetics canary on cost: a canary every 5
 # minutes is about 10 USD a month per environment before its Lambda and S3
@@ -24,7 +23,10 @@ locals {
   # the tenant; without one (prod until a test restaurant exists) an unknown
   # host must answer the handler's own 404, which is only reached after the
   # lookup.
-  uptime_checks = var.uptime_check_enabled ? {
+  # customer-site is the test restaurant's site when one is known, and that is
+  # served by the tenant-sites distribution: shared-site then covers the
+  # public one, whose missing files answer 403/404 and so no 5xx alarm sees.
+  uptime_checks = var.uptime_check_enabled ? merge({
     customer-site = {
       url           = var.customer_site_url
       expect_status = 200
@@ -44,7 +46,13 @@ locals {
       expect_status = 404
       expect_body   = "not found"
     }
-  } : {}
+    }, var.smoke_test_host != "" ? {
+    shared-site = {
+      url           = var.shared_site_url
+      expect_status = 200
+      expect_body   = "id=\"root\""
+    }
+  } : {}) : {}
 }
 
 data "archive_file" "uptime" {
@@ -126,7 +134,7 @@ resource "aws_lambda_function" "uptime" {
   architectures    = ["arm64"]
   filename         = data.archive_file.uptime.output_path
   source_code_hash = data.archive_file.uptime.output_base64sha256
-  timeout          = 45
+  timeout          = 60 # up to four checks of 10 s each, plus the metrics call
   memory_size      = 128
 
   environment {

@@ -234,12 +234,15 @@ Swedish first and English second.
    and in the Bokningar panel), per tenant pause (operator), platform-wide
    (`PLATFORM#PHONE_AGENT/SETTINGS` in the tenant table, like meta ads).
    CloudWatch: custom metrics `Booqy/PhoneAgent` `CallsAnswered`,
-   `CallsRefused`, `BilledMinutes`, `TurnLatencyMs` (p95), `ProviderErrors`;
+   `CallsRefused`, `BilledMinutes`, `TurnLatencyMs` and `ToolTurnLatencyMs` (p95),
+   `ProviderErrors`;
    alarms to the ops topic on `BilledMinutes` per day above a platform
    threshold (Terraform `phone_agent_daily_minutes_alarm`, default 600
-   **[NEEDS YOUR OK]**), on `ProviderErrors` > 5 in 5 minutes, on
-   `TurnLatencyMs` p95 > 2 500 ms for 15 minutes, and the module's Errors
-   alarms. Spend alarm on the provider side is a human setting (provider
+   **[NEEDS YOUR OK]**), on `ProviderErrors` > 5 in 5 minutes or
+   >= 3 in an hour, on `TurnCut` (turn out of time) >= 5 in an hour, on p95 for 15 minutes of `TurnLatencyMs` (no tools)
+   > 2 500 ms and `ToolTurnLatencyMs` > 3 000 ms (from 5 turns per 5 minutes),
+   on the Errors of `phone-agent` and `phone-agent-call`, and on the failed
+   event queues of the jobs and translate functions. Spend alarm on the provider side is a human setting (provider
    dashboards) listed under human actions.
 
 10. **Minutes metering for billing.** At `processed`, `billedMinutes =

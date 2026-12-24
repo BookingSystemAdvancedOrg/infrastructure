@@ -23,6 +23,12 @@ override_resource {
   values          = { arn = "arn:aws:sqs:eu-north-1:123456789012:dev-marketing-sync-failed-events-dlq" }
 }
 
+override_resource {
+  target          = aws_sqs_queue.sync_dropped_records
+  override_during = plan
+  values          = { arn = "arn:aws:sqs:eu-north-1:123456789012:dev-marketing-sync-dropped-records-dlq" }
+}
+
 variables {
   environment = "dev"
   region      = "eu-north-1"
@@ -74,5 +80,44 @@ run "cancelled_and_missed_bookings_reach_marketing_sync" {
       "no_show", "no_show_charged", "no_show_charge_failed",
     ])
     error_message = "marketing-sync must see reserved, arrived, cancelled and no-show bookings"
+  }
+}
+
+run "a_dropped_record_is_kept_and_alarmed" {
+  command = plan
+
+  plan_options {
+    target = [
+      aws_lambda_event_source_mapping.reservations,
+      aws_lambda_event_source_mapping.orders,
+      aws_cloudwatch_metric_alarm.sync_dropped_records,
+    ]
+  }
+
+  assert {
+    condition = alltrue([
+      for mapping in [aws_lambda_event_source_mapping.reservations, aws_lambda_event_source_mapping.orders] :
+      mapping.destination_config[0].on_failure[0].destination_arn == aws_sqs_queue.sync_dropped_records.arn
+    ])
+    error_message = "A booking or order marketing-sync gave up on must go to the dropped-records queue"
+  }
+
+  assert {
+    condition = jsondecode(aws_iam_role_policy.sync_dropped_records.policy).Statement == [{
+      Sid      = "KeepDroppedStreamRecords"
+      Effect   = "Allow"
+      Action   = "sqs:SendMessage"
+      Resource = aws_sqs_queue.sync_dropped_records.arn
+    }]
+    error_message = "Only sqs:SendMessage on the dropped-records queue"
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.sync_dropped_records.threshold == 1
+      && aws_cloudwatch_metric_alarm.sync_dropped_records.dimensions["QueueName"] == aws_sqs_queue.sync_dropped_records.name
+      && contains(aws_cloudwatch_metric_alarm.sync_dropped_records.alarm_actions, var.alert_topic_arn)
+    )
+    error_message = "One dropped record must alarm"
   }
 }

@@ -163,6 +163,46 @@ resource "aws_cloudwatch_metric_alarm" "marketing_send_run_failed" {
   depends_on = [aws_cloudwatch_log_metric_filter.marketing_send_run_failed]
 }
 
+# --- marketing-sync -------------------------------------------------------------------------
+
+# Two paid orders on one discount code. The checkout holds a code for one
+# order, so this never happens in normal use; a retry of the same order does
+# not log it. Text log format: a plain term pattern.
+resource "aws_cloudwatch_log_metric_filter" "marketing_code_used_twice" {
+  name           = "${var.marketing_sync_function_name}-code-used-twice"
+  log_group_name = "/aws/lambda/${var.marketing_sync_function_name}"
+  pattern        = "code_used_twice"
+
+  metric_transformation {
+    name          = "MarketingCodeUsedTwice"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "marketing_code_used_twice" {
+  alarm_name        = "${var.marketing_sync_function_name}-code-used-twice"
+  alarm_description = "Two paid orders used the same discount code, so the restaurant gave the discount twice. Search the marketing-sync logs for code_used_twice (tenant, code and order), tell the restaurant, and check the hold on codes in the checkout (payment-intent)."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "MarketingCodeUsedTwice"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.marketing_code_used_twice]
+}
+
 # --- Orders paid too late -------------------------------------------------------------------
 
 # The guest paid, but the order is gone or its day has passed. Nothing is

@@ -128,7 +128,7 @@ resource "aws_iam_role_policy" "logs" {
   })
 }
 
-# The operators are emailed at once when a restaurant's card payment fails
+# The operators are emailed when a restaurant's card payment finally fails
 # (or needs 3-D Secure): publish to the platform alerts topic only.
 resource "aws_iam_role_policy" "alerts" {
   name = "platform-alerts-publish"

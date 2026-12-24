@@ -31,6 +31,18 @@ class OffboardingUsersTest(unittest.TestCase):
         fields = self.states["ListUsers"]["Arguments"]["ProjectionExpression"].split(", ")
         self.assertIn("email", fields)
 
+    def test_a_clean_offboarding_sends_no_mail(self):
+        archive = self.states["ArchiveWebsite"]
+        self.assertEqual(self.states["SiteReposEnabled"]["Default"], "NeedsFollowUp")
+        self.assertEqual(archive["Next"], "NeedsFollowUp")
+        [catch] = archive["Catch"]
+        self.assertEqual(catch["Next"], "NeedsFollowUp")
+        self.assertIn("websiteFailure", catch["Assign"])
+        choice = self.states["NeedsFollowUp"]
+        self.assertEqual(choice["Default"], "Offboarded")
+        self.assertEqual(choice["Choices"], [{"Condition": "{% $count($detachFailures) > 0 or $websiteFailure != '' %}",
+                                              "Next": "NotifyOffboarded"}])
+
 
 if __name__ == "__main__":
     unittest.main()

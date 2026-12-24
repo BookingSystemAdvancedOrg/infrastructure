@@ -55,7 +55,20 @@
           "BackoffRate": 2
         }
       ],
-      "Next": "Failed"
+      "Next": "PublishRefused"
+    },
+    "PublishRefused": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Condition": "{% $exists($states.input.Payload.expected) and $states.input.Payload.expected = true %}",
+          "Next": "Refused"
+        }
+      ],
+      "Default": "Failed"
+    },
+    "Refused": {
+      "Type": "Succeed"
     },
     "Failed": {
       "Type": "Fail",
