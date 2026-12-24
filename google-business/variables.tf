@@ -142,3 +142,8 @@ variable "marketing_table_arn" {
   description = "Marketing table ARN (PutItem of the MSG#<id> row only)"
   type        = string
 }
+
+variable "user_table_name" {
+  description = "User table - the location a staff user is assigned to"
+  type        = string
+}

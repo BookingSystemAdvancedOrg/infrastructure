@@ -57,3 +57,9 @@ variable "stripe_secret_arn" {
   type        = string
   sensitive   = false
 }
+
+variable "slot_occupancy_table_name" {
+  description = "Name of the slot occupancy table - a booking made from a table hold is confirmed with its slot rows"
+  type        = string
+  sensitive   = false
+}

@@ -8,6 +8,7 @@ module "google_business" {
   location_table_name              = module.location.table_name
   location_table_arn               = module.location.table_arn
   location_id_index_name           = module.location.location_id_index_name
+  user_table_name                  = module.user.table_name
   reservation_table_name           = module.reservation.table_name
   reservation_table_arn            = module.reservation.table_arn
   order_table_name                 = module.order.table_name
