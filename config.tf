@@ -1865,6 +1865,7 @@ module "catering_document_fn" {
 module "catering_lifecycle_fn" {
   source                              = "./compute/lambda/catering-lifecycle"
   environment                         = var.env
+  alert_topic_arn                     = module.alerts.topic_arn
   role_arn                            = module.catering_lifecycle_role.role_arn
   ecr_repository_url                  = module.catering_lifecycle_ecr.catering_lifecycle_ecr_repository_url
   catering_requests_table_name        = module.catering_requests.table_name

@@ -596,6 +596,27 @@ resource "aws_cloudwatch_metric_alarm" "sync_dropped_records" {
   }
 }
 
+# Only statistics wait, so an hour is fine. Two streams, one alarm: Lambda
+# reports IteratorAge per function, not per stream.
+resource "aws_cloudwatch_metric_alarm" "sync_iterator_age" {
+  alarm_name          = "${local.prefix}marketing-sync-iterator-age"
+  alarm_description   = "marketing-sync is more than 60 minutes behind a stream it reads (reservation or order): the restaurants' marketing figures, sign-ups and used discount codes lag. Records are lost after 24 hours. Booqy: look in its logs for failing records; if there are none, GetRecords is being throttled because too many functions read the same stream."
+  namespace           = "AWS/Lambda"
+  metric_name         = "IteratorAge"
+  dimensions          = { FunctionName = aws_lambda_function.fn["marketing-sync"].function_name }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 3600000 # milliseconds
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
 # --- SES events: bounces and complaints suppress addresses -------------------------------------
 
 resource "aws_sesv2_configuration_set" "marketing" {
