@@ -83,7 +83,6 @@ resource "aws_cloudwatch_metric_alarm" "catering_signing_unavailable" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env
@@ -124,7 +123,6 @@ resource "aws_cloudwatch_metric_alarm" "catering_signing_webhook_failed" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env
@@ -186,7 +184,6 @@ resource "aws_cloudwatch_metric_alarm" "catering_owner_not_notified" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env

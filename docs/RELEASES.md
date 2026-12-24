@@ -83,7 +83,7 @@ Two SNS topics per environment, both emailing `alert_emails`
 
 | Topic | Region | Fires on |
 |---|---|---|
-| `platform-alerts` (`dev-platform-alerts`) | eu-north-1 | Lambda release rollbacks and failed releases, failed smoke tests, DLQ stuck and replay errors, SES bounce/complaint rate, SMS spend, API 5xx rate (> 5%, at least 5 errors in 5 min), API p99 latency (> 5 s, 10 of 15 min), uptime check (customer site, admin app, `/site-config` failing 2 of 3 runs), the uptime check Lambda erroring, a failed email or SMS (notification), logins or account emails failing (Cognito triggers), a demo request that was not emailed, a campaign failing 3 times in 10 min. OK emails when a metric alarm recovers |
+| `platform-alerts` (`dev-platform-alerts`) | eu-north-1 | Lambda release rollbacks and failed releases, failed smoke tests, DLQ stuck and replay errors, SES bounce/complaint rate, SMS spend, API 5xx rate (> 5%, at least 5 errors in 5 min), API p99 latency (> 5 s, 10 of 15 min), uptime check (customer site, admin app, `/site-config` failing 2 of 3 runs), the uptime check Lambda erroring, a failed email or SMS (notification), logins or account emails failing (Cognito triggers), a demo request that was not emailed, a campaign failing 3 times in 10 min. No email when an alarm recovers or is created: see the alarm state in CloudWatch |
 | `platform-alerts-us-east-1` | us-east-1 | CloudFront 5xx rate (> 5% with at least 20 requests, 10 min) on the admin, customer and tenant-sites distributions. CloudFront metrics only exist in us-east-1 and an alarm can only notify a topic in its own region |
 
 Where to look when one arrives: CloudWatch Alarms in eu-north-1 (CloudFront:

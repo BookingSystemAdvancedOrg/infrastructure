@@ -45,7 +45,6 @@ resource "aws_cloudwatch_metric_alarm" "failed_notices" {
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
-  ok_actions          = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -70,7 +69,6 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
-  ok_actions          = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment

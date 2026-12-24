@@ -60,7 +60,6 @@ resource "aws_cloudwatch_metric_alarm" "scheduled_job_errors" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env

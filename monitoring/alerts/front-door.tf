@@ -20,7 +20,6 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
   datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
 
   metric_query {
     id          = "rate"
@@ -75,7 +74,6 @@ resource "aws_cloudwatch_metric_alarm" "api_p99_latency" {
   datapoints_to_alarm = 2
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
 
   tags = {
     Environment = var.environment
@@ -150,7 +148,6 @@ resource "aws_cloudwatch_metric_alarm" "cloudfront_5xx_rate" {
   datapoints_to_alarm = 2
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts_us_east_1.arn]
-  ok_actions          = [aws_sns_topic.alerts_us_east_1.arn]
 
   metric_query {
     id          = "gated"

@@ -119,7 +119,6 @@ resource "aws_cloudwatch_metric_alarm" "error_rate" {
   datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
-  ok_actions          = [var.alert_topic_arn]
 
   metric_query {
     id          = "rate"
@@ -176,7 +175,6 @@ resource "aws_cloudwatch_metric_alarm" "throttles" {
   datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
-  ok_actions          = [var.alert_topic_arn]
 
   dimensions = {
     FunctionName = each.key

@@ -28,6 +28,9 @@ locals {
   stuck_after_seconds = min(var.replay_interval_minutes * 60 * 2 + 600, 21600)
 }
 
+# No alarm in this repo sets ok_actions (owner 2026-12-24): a new alarm goes
+# from INSUFFICIENT_DATA to OK, so each release that adds alarms would email
+# one "OK" per alarm. An email from this topic means something is wrong.
 resource "aws_sns_topic" "alerts" {
   name = "${local.prefix}platform-alerts"
 
@@ -105,7 +108,6 @@ resource "aws_cloudwatch_metric_alarm" "dlq_stuck" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = ["${aws_sns_topic.alerts.arn}"]
-  ok_actions    = ["${aws_sns_topic.alerts.arn}"]
 
   tags = {
     Environment = var.environment
@@ -317,7 +319,6 @@ resource "aws_cloudwatch_metric_alarm" "ses_bounce_rate" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = ["${aws_sns_topic.alerts.arn}"]
-  ok_actions    = ["${aws_sns_topic.alerts.arn}"]
 
   tags = {
     Environment = var.environment
@@ -338,7 +339,6 @@ resource "aws_cloudwatch_metric_alarm" "ses_complaint_rate" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = ["${aws_sns_topic.alerts.arn}"]
-  ok_actions    = ["${aws_sns_topic.alerts.arn}"]
 
   tags = {
     Environment = var.environment

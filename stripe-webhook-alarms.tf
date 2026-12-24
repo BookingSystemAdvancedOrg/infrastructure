@@ -34,7 +34,6 @@ resource "aws_cloudwatch_metric_alarm" "stripe_webhook_5xx" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env
@@ -58,7 +57,6 @@ resource "aws_cloudwatch_metric_alarm" "stripe_webhook_4xx" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env

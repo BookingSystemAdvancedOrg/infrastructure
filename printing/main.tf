@@ -344,7 +344,6 @@ resource "aws_cloudwatch_metric_alarm" "stuck_jobs" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -390,7 +389,6 @@ resource "aws_cloudwatch_metric_alarm" "stream_iterator_age" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment

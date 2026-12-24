@@ -655,7 +655,6 @@ resource "aws_cloudwatch_metric_alarm" "sync_failed_events" {
   comparison_operator = "GreaterThanOrEqualToThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
-  ok_actions          = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment

@@ -192,7 +192,6 @@ resource "aws_cloudwatch_metric_alarm" "uptime" {
   datapoints_to_alarm = 2
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
 
   tags = {
     Environment = var.environment

@@ -43,7 +43,6 @@ resource "aws_cloudwatch_metric_alarm" "pre_token_generation_error_rate" {
   }
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -67,7 +66,6 @@ resource "aws_cloudwatch_metric_alarm" "account_email_errors" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -91,7 +89,6 @@ resource "aws_cloudwatch_metric_alarm" "cognito_trigger_throttles" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -119,7 +116,6 @@ resource "aws_cloudwatch_metric_alarm" "demo_request_5xx" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -159,7 +155,6 @@ resource "aws_cloudwatch_metric_alarm" "marketing_send_run_failed" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -201,7 +196,6 @@ resource "aws_cloudwatch_metric_alarm" "paid_order_problem" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
@@ -239,7 +233,6 @@ resource "aws_cloudwatch_metric_alarm" "gift_card_reverse_failed" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [var.alert_topic_arn]
-  ok_actions    = [var.alert_topic_arn]
 
   tags = {
     Environment = var.environment
