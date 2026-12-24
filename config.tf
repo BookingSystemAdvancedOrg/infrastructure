@@ -2159,7 +2159,8 @@ module "alerts" {
   smoke_test_host   = var.smoke_test_host
 }
 
-# Cognito triggers, demo requests, stuck campaigns, codes used twice: failures that neither
+# Cognito triggers, demo requests, stuck campaigns, codes used twice, payments without an
+# order, a refused Stripe key, shared sending limits: failures that neither
 # module.lambda_releases nor scheduled-job-alarms.tf sees.
 module "silent_failures" {
   source                             = "./monitoring/silent-failures"
@@ -2177,8 +2178,35 @@ module "silent_failures" {
   order_payment_function_names = {
     webhook = module.webhook_payment_intent_fn.function_name
     status  = module.get_order_fn.function_name
+    # An event ticket or gift card that was paid for but is gone.
+    tickets    = module.events_tickets.function_name
+    gift_cards = module.gift_cards.function_name
   }
-  checkout_function_name = module.payment_intent_fn.function_name
+  checkout_function_name     = module.payment_intent_fn.function_name
+  notification_function_name = module.notification_fn.function_name
+  # Every function with STRIPE_SECRET_ARN whose code uses the application's
+  # shared/stripe_client. Not platform-tenants: Booqy Console has its own client.
+  stripe_function_names = {
+    accounting                 = module.accounting.function_name
+    cancel-reservation         = module.cancel_reservation_fn.function_name
+    catering-customer          = module.catering_customer_fn.function_name
+    catering-lifecycle         = module.catering_lifecycle_fn.function_name
+    catering-offer             = module.catering_offer_fn.function_name
+    catering-stripe-webhook    = module.catering_stripe_webhook_fn.function_name
+    create-pending-reservation = module.create_pending_reservation_fn.function_name
+    events-tickets             = module.events_tickets.function_name
+    get-order                  = module.get_order_fn.function_name
+    get-reservation            = module.get_reservation_fn.function_name
+    gift-cards                 = module.gift_cards.function_name
+    manage-order               = module.manage_order_fn.function_name
+    mark-arrived               = module.mark_arrived_fn.function_name
+    payment-intent             = module.payment_intent_fn.function_name
+    platform-stripe-webhook    = module.platform_stripe_webhook_fn.function_name
+    reservation-reminders      = module.reservation_reminders_fn.function_name
+    stripe-webhook             = module.stripe_webhook_fn.function_name
+    tenant-account             = module.tenant_account_fn.function_name
+    webhook-payment-intent     = module.webhook_payment_intent_fn.function_name
+  }
 }
 
 # Blue/green releases (CodeDeploy) for every container-image Lambda - see

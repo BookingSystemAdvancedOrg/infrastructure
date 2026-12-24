@@ -40,11 +40,21 @@ variable "marketing_sync_function_name" {
 }
 
 variable "order_payment_function_names" {
-  description = "The functions that settle a paid order, by role (webhook, status page)"
+  description = "The functions that settle a payment, by role (order webhook, order status page, event tickets, gift cards)"
   type        = map(string)
 }
 
 variable "checkout_function_name" {
   description = "The function that places an order and reserves its gift card (payment-intent)"
+  type        = string
+}
+
+variable "stripe_function_names" {
+  description = "Every function that calls Stripe with the platform key through the application's shared/stripe_client, by function"
+  type        = map(string)
+}
+
+variable "notification_function_name" {
+  description = "The function that sends email and SMS (notification)"
   type        = string
 }
