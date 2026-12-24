@@ -14,6 +14,7 @@ variables {
   demo_request_enabled         = true
   demo_request_function_name   = "dev-demo-request"
   marketing_send_function_name = "dev-marketing-send"
+  marketing_sync_function_name = "dev-marketing-sync"
   order_payment_function_names = {
     webhook = "dev-webhook-payment-intent"
     status  = "dev-get-order"
@@ -86,6 +87,21 @@ run "stuck_campaigns" {
       && aws_cloudwatch_metric_alarm.marketing_send_run_failed.period == 600
     )
     error_message = "A campaign that fails 3 times in 10 minutes must alarm"
+  }
+}
+
+run "discount_code_used_twice" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.marketing_code_used_twice.log_group_name == "/aws/lambda/dev-marketing-sync"
+      && aws_cloudwatch_log_metric_filter.marketing_code_used_twice.pattern == "code_used_twice"
+      && aws_cloudwatch_log_metric_filter.marketing_code_used_twice.metric_transformation[0].name == aws_cloudwatch_metric_alarm.marketing_code_used_twice.metric_name
+      && aws_cloudwatch_log_metric_filter.marketing_code_used_twice.metric_transformation[0].namespace == aws_cloudwatch_metric_alarm.marketing_code_used_twice.namespace
+      && aws_cloudwatch_metric_alarm.marketing_code_used_twice.threshold == 1
+    )
+    error_message = "One discount code used by two paid orders must alarm"
   }
 }
 

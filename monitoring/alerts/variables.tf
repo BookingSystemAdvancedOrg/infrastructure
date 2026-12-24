@@ -88,6 +88,12 @@ variable "customer_site_url" {
   sensitive   = false
 }
 
+variable "shared_site_url" {
+  description = "URL of the public customer distribution (the base of catering links). Checked on its own only when smoke_test_host is set: without one, customer_site_url is this same URL"
+  type        = string
+  sensitive   = false
+}
+
 variable "admin_app_url" {
   description = "URL of the restaurant admin app - loaded by the uptime check"
   type        = string
@@ -127,6 +133,13 @@ variable "api_p99_latency_threshold_ms" {
   type        = number
   sensitive   = false
   default     = 5000
+}
+
+variable "api_min_slow_requests" {
+  description = "Requests slower than api_p99_latency_threshold_ms needed in a 5-minute period before the p99 latency counts - keeps a few slow answers at low traffic from alarming"
+  type        = number
+  sensitive   = false
+  default     = 5
 }
 
 variable "cloudfront_5xx_threshold_percent" {

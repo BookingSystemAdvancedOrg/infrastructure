@@ -34,6 +34,11 @@ variable "marketing_send_function_name" {
   type        = string
 }
 
+variable "marketing_sync_function_name" {
+  description = "The marketing-sync function"
+  type        = string
+}
+
 variable "order_payment_function_names" {
   description = "The functions that settle a paid order, by role (webhook, status page)"
   type        = map(string)

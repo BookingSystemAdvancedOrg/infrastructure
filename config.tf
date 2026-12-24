@@ -2147,11 +2147,12 @@ module "alerts" {
     local.tenant_sites_enabled ? { tenant-sites = module.platform_domain[0].multitenant_distribution_id } : {}
   )
   customer_site_url = var.smoke_test_host != "" ? "https://${var.smoke_test_host}" : local.customer_site_url
+  shared_site_url   = local.customer_site_url
   admin_app_url     = local.admin_app_url
   smoke_test_host   = var.smoke_test_host
 }
 
-# Cognito triggers, demo requests and stuck campaigns: failures that neither
+# Cognito triggers, demo requests, stuck campaigns, codes used twice: failures that neither
 # module.lambda_releases nor scheduled-job-alarms.tf sees.
 module "silent_failures" {
   source                             = "./monitoring/silent-failures"
@@ -2165,6 +2166,7 @@ module "silent_failures" {
   demo_request_enabled         = local.platform_domain_enabled
   demo_request_function_name   = local.platform_domain_enabled ? module.demo_request_fn[0].function_name : ""
   marketing_send_function_name = module.marketing.function_names["marketing-send"]
+  marketing_sync_function_name = module.marketing.function_names["marketing-sync"]
   order_payment_function_names = {
     webhook = module.webhook_payment_intent_fn.function_name
     status  = module.get_order_fn.function_name

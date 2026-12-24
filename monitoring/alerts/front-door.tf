@@ -2,7 +2,7 @@
 # alarms (orchestration/lambda-releases) see a function that errors; these
 # see a release that is wrong one layer up - an API Gateway integration that
 # never reaches a Lambda, a route that disappeared, a CloudFront origin that
-# points at an empty bucket - and the slow failures (p99 latency) that no
+# fails - and the slow failures (p99 latency) that no
 # error counter shows. All of them email the alerts topic; the CloudFront
 # ones through its us-east-1 twin (see providers.tf).
 #
@@ -20,7 +20,6 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
   datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
 
   metric_query {
     id          = "rate"
@@ -59,23 +58,48 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
 # p99 over 5 minutes: cold starts of the container-image Lambdas are a few
 # seconds, so the threshold sits above them and two of three periods must
 # breach - a release that doubled every response time, not a single cold
-# start.
+# start. At low traffic p99 is simply the slowest request, and some routes
+# are slow by design (help-assistant, up to 28 s), so a period only counts
+# with api_min_slow_requests requests above the threshold.
 resource "aws_cloudwatch_metric_alarm" "api_p99_latency" {
   alarm_name          = "${local.prefix}api-p99-latency"
-  alarm_description   = "p99 latency of the API (${var.api_name}) above ${var.api_p99_latency_threshold_ms} ms for 10 of the last 15 minutes. Slow Lambda, a throttled table, or an external call (Stripe, SES) hanging - check the Lambda durations. See docs/RELEASES.md."
-  namespace           = "AWS/ApiGateway"
-  metric_name         = "Latency"
-  dimensions          = { ApiId = var.api_id }
-  extended_statistic  = "p99"
-  period              = 300
-  unit                = "Milliseconds"
+  alarm_description   = "p99 latency of the API (${var.api_name}) above ${var.api_p99_latency_threshold_ms} ms, with at least ${var.api_min_slow_requests} requests that slow per 5 minutes, for 10 of the last 15 minutes. Slow Lambda, a throttled table, or an external call (Stripe, SES) hanging - check the Lambda durations. See docs/RELEASES.md."
   comparison_operator = "GreaterThanThreshold"
   threshold           = var.api_p99_latency_threshold_ms
   evaluation_periods  = 3
   datapoints_to_alarm = 2
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts.arn]
-  ok_actions          = [aws_sns_topic.alerts.arn]
+
+  metric_query {
+    id          = "gated"
+    expression  = "IF(slow >= ${var.api_min_slow_requests}, p99, 0)"
+    label       = "p99 latency (ms)"
+    return_data = true
+  }
+
+  metric_query {
+    id = "p99"
+    metric {
+      namespace   = "AWS/ApiGateway"
+      metric_name = "Latency"
+      period      = 300
+      stat        = "p99"
+      dimensions  = { ApiId = var.api_id }
+    }
+  }
+
+  # TC(x:) = how many requests took longer than x ms.
+  metric_query {
+    id = "slow"
+    metric {
+      namespace   = "AWS/ApiGateway"
+      metric_name = "Latency"
+      period      = 300
+      stat        = "TC(${var.api_p99_latency_threshold_ms}:)"
+      dimensions  = { ApiId = var.api_id }
+    }
+  }
 
   tags = {
     Environment = var.environment
@@ -134,23 +158,23 @@ resource "aws_sns_topic_subscription" "email_us_east_1" {
 }
 
 # 5xxErrorRate is one of CloudFront's default (free) metrics. A 5xx from
-# CloudFront means the origin failed: an S3 bucket a deploy emptied, the API
-# behind the admin app's /api proxy, or a missing index.html. The rate only
-# counts once the distribution saw var.cloudfront_min_requests requests in
-# the period.
+# CloudFront means the origin itself failed: S3, or the API behind the admin
+# app's /api proxy. Missing files (an emptied bucket, no index.html) answer
+# 403/404 instead: the uptime checks and the deploy smoke test catch those,
+# not a 4xx alarm, which scanners would fire. The rate only counts once the
+# distribution saw var.cloudfront_min_requests requests in the period.
 resource "aws_cloudwatch_metric_alarm" "cloudfront_5xx_rate" {
   provider = aws.us_east_1
   for_each = var.cloudfront_distributions
 
   alarm_name          = "${local.prefix}cloudfront-${each.key}-5xx-rate"
-  alarm_description   = "More than ${var.cloudfront_5xx_threshold_percent}% of requests to the ${each.key} distribution (${each.value}) got a 5xx for 10 minutes. The origin is failing: an emptied bucket after a bad frontend deploy, or the API behind the admin app. Redeploy the previous commit (docs/RELEASES.md)."
+  alarm_description   = "More than ${var.cloudfront_5xx_threshold_percent}% of requests to the ${each.key} distribution (${each.value}) got a 5xx for 10 minutes. The origin itself is failing: S3, or the API behind the admin app. Check the API alarms and AWS Health; after a release, redeploy the previous commit (docs/RELEASES.md)."
   comparison_operator = "GreaterThanThreshold"
   threshold           = var.cloudfront_5xx_threshold_percent
   evaluation_periods  = 2
   datapoints_to_alarm = 2
   treat_missing_data  = "notBreaching"
   alarm_actions       = [aws_sns_topic.alerts_us_east_1.arn]
-  ok_actions          = [aws_sns_topic.alerts_us_east_1.arn]
 
   metric_query {
     id          = "gated"

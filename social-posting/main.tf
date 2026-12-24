@@ -74,6 +74,13 @@ locals {
       Resource = local.self_alias_arn
     },
     {
+      # on_failure of the async invoke config below: a lost publish job is kept.
+      Sid      = "FailedJobsToDlq"
+      Effect   = "Allow"
+      Action   = ["sqs:SendMessage"]
+      Resource = aws_sqs_queue.dlq.arn
+    },
+    {
       Sid       = "PublishSocialPostingEvents"
       Effect    = "Allow"
       Action    = ["events:PutEvents"]
@@ -219,6 +226,21 @@ resource "aws_lambda_alias" "live" {
   }
 }
 
+# Async invokes only (timers, "Publicera nu", bus rule); API calls are unaffected.
+resource "aws_lambda_function_event_invoke_config" "live" {
+  function_name          = aws_lambda_function.fn.function_name
+  qualifier              = aws_lambda_alias.live.name
+  maximum_retry_attempts = 2
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.dlq.arn
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.fn]
+}
+
 # --- scheduled posts ------------------------------------------------------------------------
 
 resource "aws_scheduler_schedule_group" "posts" {
@@ -349,7 +371,7 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
 
 resource "aws_cloudwatch_metric_alarm" "dlq" {
   alarm_name          = "${local.prefix}social-posting-dlq"
-  alarm_description   = "Meta disconnect events that could not be delivered"
+  alarm_description   = "Publish jobs that failed all retries, or Meta disconnect events that could not be delivered"
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateNumberOfMessagesVisible"
   dimensions          = { QueueName = aws_sqs_queue.dlq.name }

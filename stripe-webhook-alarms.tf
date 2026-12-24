@@ -5,7 +5,9 @@
 # status code the caller got (a crash or timeout shows as 5xx too). Stripe
 # retries for 3 days, then disables the endpoint.
 #
-# 5xx: any in 5 minutes. 4xx: at least 3 in 15 minutes (a wrong or rotated
+# 5xx: in two separate 15-minute windows within 6 hours, that is, Stripe's
+# retry failed too (one 500 for a conflict or a throttle, then a good
+# redelivery, is normal). 4xx: at least 3 in 15 minutes (a wrong or rotated
 # signing secret fails every event; a stray probe or a 404/405 does not).
 
 locals {
@@ -21,20 +23,20 @@ resource "aws_cloudwatch_metric_alarm" "stripe_webhook_5xx" {
   for_each = local.stripe_webhooks
 
   alarm_name        = "${each.value.function_name}-url-5xx"
-  alarm_description = "${each.key} answered Stripe with 5xx (secret or table unavailable, a feature hook failing, or a crash). Stripe retries, but ${each.value.records} are not recorded until it succeeds: check the ${each.key} logs."
+  alarm_description = "${each.key} answered Stripe with 5xx in two separate 15-minute windows within 6 hours, so a retry failed too (secret or table unavailable, a feature hook failing, or a crash). Stripe keeps retrying for 3 days, but ${each.value.records} are not recorded until it succeeds: check the ${each.key} logs."
   namespace         = "AWS/Lambda"
   metric_name       = "Url5xxCount"
   dimensions        = { FunctionName = each.value.function_name }
 
   statistic           = "Sum"
-  period              = 300
-  evaluation_periods  = 1
+  period              = 900
+  evaluation_periods  = 24
+  datapoints_to_alarm = 2
   comparison_operator = "GreaterThanOrEqualToThreshold"
   threshold           = 1
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env
@@ -58,7 +60,6 @@ resource "aws_cloudwatch_metric_alarm" "stripe_webhook_4xx" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env

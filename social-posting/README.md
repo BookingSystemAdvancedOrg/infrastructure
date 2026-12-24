@@ -10,9 +10,11 @@ A's Meta connection.
   prod), Lambda `social-posting` (routes, publish worker, disconnect
   consumer, purge), Scheduler group `<prefix>social-posting` for
   `post-<postId>` (ActionAfterCompletion DELETE) and its invoke role, bus
-  rule on `MetaConnection.Disconnected` with retries and an SQS DLQ, Errors alarm.
+  rule on `MetaConnection.Disconnected` with retries and an SQS DLQ (also
+  failed async jobs after 2 retries), Errors and DLQ alarms.
 - Client: `META_CLIENT` from A's root variable `meta_client` (G declares none).
-- IAM (new role only, **owner to approve**): own table CRUD; GetItem/Query on
+- IAM (new role only, **owner to approve**): `sqs:SendMessage` on its own
+  DLQ; own table CRUD; GetItem/Query on
   the menu table; `s3:GetObject` on `menu-images/*` (presigned GET for
   Meta); **`secretsmanager:GetSecretValue` on A's `booqy/<env>/meta-ads/*`
   (read only, never Put/Create/Delete)**; **`dynamodb:GetItem` on A's

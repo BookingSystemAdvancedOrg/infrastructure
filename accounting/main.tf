@@ -166,7 +166,7 @@ resource "aws_lambda_alias" "live" {
 
 resource "aws_cloudwatch_metric_alarm" "errors" {
   alarm_name        = "${local.name}-errors"
-  alarm_description = "accounting crashed (Lambda errors): an account mapping save or a SIE/CSV export failed. Check the accounting logs; nothing is written but the mapping."
+  alarm_description = "accounting crashed, timed out or ran out of memory (Lambda errors) during an account mapping save or a SIE/CSV export. Check the accounting logs; nothing is written but the mapping."
   namespace         = "AWS/Lambda"
   metric_name       = "Errors"
   dimensions        = { FunctionName = aws_lambda_function.fn.function_name }
@@ -183,4 +183,42 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
   tags = {
     Environment = var.environment
   }
+}
+
+# A bug in the handler is answered with a 500, so Lambda Errors stays 0. It logs
+# "accounting failed" (text log format: a quoted phrase). Not "accounting
+# unavailable" or the Stripe lines: those are 502/503 answers a retry solves.
+resource "aws_cloudwatch_log_metric_filter" "failed" {
+  name           = "${local.name}-failed"
+  log_group_name = aws_cloudwatch_log_group.fn.name
+  pattern        = "\"accounting failed\""
+
+  metric_transformation {
+    name          = "AccountingFailed"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "failed" {
+  alarm_name        = "${local.name}-failed"
+  alarm_description = "An account mapping save or a SIE/CSV export hit an unexpected error (a bug) and the restaurant got a 500. Search the accounting logs for 'accounting failed': the stack trace is there."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "AccountingFailed"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.failed]
 }

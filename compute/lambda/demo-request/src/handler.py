@@ -54,7 +54,11 @@ IP_MAX, IP_WINDOW = 5, 600
 GLOBAL_MAX, GLOBAL_WINDOW = 20, 3600
 _recent = []  # (time, ip) of the requests let through, never more than GLOBAL_MAX
 
-EMAIL_RE = re.compile(r"^[^\s@<>,;\"]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,24}$")
+# Only what SES takes as Reply-To, else a typo ends in 502: ASCII local part
+# without leading, trailing or double dots, real domain labels. Same as demo.js.
+_ATOM = r"[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+"
+EMAIL_RE = re.compile(
+    rf"(?=[^@]{{1,64}}@){_ATOM}(?:\.{_ATOM})*@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{{0,61}}[A-Za-z0-9])?\.)+[A-Za-z]{{2,24}}")
 TIME_RE = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 PHONE_RE = re.compile(r"^[0-9+()\-\s]{6,24}$")
 
@@ -137,7 +141,7 @@ def validate(data):
             errors[name] = "Fyll i fältet."
         out[name] = value
 
-    if out["email"] and not EMAIL_RE.match(out["email"]):
+    if out["email"] and not EMAIL_RE.fullmatch(out["email"]):
         errors["email"] = "Ange en giltig e-postadress."
     if out["phone"] and not PHONE_RE.match(out["phone"]):
         errors["phone"] = "Ange ett giltigt telefonnummer."

@@ -83,13 +83,57 @@ resource "aws_cloudwatch_metric_alarm" "catering_signing_unavailable" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env
   }
 
   depends_on = [aws_cloudwatch_log_metric_filter.catering_signing_unavailable]
+}
+
+# One lost status poll (a reset, a timeout, a 5xx from BankID) while someone
+# signs is normal: the page polls again and the handlers log
+# BANKID_TRANSIENT. Three in 5 minutes is BankID failing in the middle of
+# signing. A refused certificate or a failed start is SIGNING_UNAVAILABLE
+# above, at the first one.
+resource "aws_cloudwatch_log_metric_filter" "catering_bankid_transient" {
+  for_each = {
+    offer    = module.catering_offer_fn.function_name
+    customer = module.catering_customer_fn.function_name
+  }
+
+  name           = "${var.env == "prod" ? "" : "${var.env}-"}catering-${each.key}-bankid-transient"
+  log_group_name = "/aws/lambda/${each.value}"
+  pattern        = "BANKID_TRANSIENT"
+
+  metric_transformation {
+    name          = "CateringBankIdTransient"
+    namespace     = "Booqy/${var.env}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "catering_bankid_transient" {
+  alarm_name        = "${var.env == "prod" ? "" : "${var.env}-"}catering-bankid-transient"
+  alarm_description = "BankID did not answer at least 3 status polls in 5 minutes while an offer was being signed, so the signature may not complete. Check BankID's status page, then the catering-offer and catering-customer logs for BANKID_TRANSIENT."
+  namespace         = "Booqy/${var.env}"
+  metric_name       = "CateringBankIdTransient"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 3
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [module.alerts.topic_arn]
+
+  tags = {
+    Environment = var.env
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.catering_bankid_transient]
 }
 
 # The webhook answers 5xx (and logs SIGNING_WEBHOOK_FAILED) when it
@@ -124,7 +168,6 @@ resource "aws_cloudwatch_metric_alarm" "catering_signing_webhook_failed" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env
@@ -186,7 +229,6 @@ resource "aws_cloudwatch_metric_alarm" "catering_owner_not_notified" {
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env

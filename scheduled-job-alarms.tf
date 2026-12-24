@@ -3,6 +3,11 @@
 # needs 3 errors in one minute, which a job run every 15 minutes or once a
 # night never reaches, and these jobs have no Lambda retries.
 #
+# Exception: reservation-reminders fails its run when a single restaurant
+# fails, and the next run (15 minutes) redoes it. It alarms when 2 of 3
+# 15-minute windows have a failed run, so a lasting failure emails within 45
+# minutes. Not 2 of 2: schedule jitter can put two runs in one window.
+#
 # FunctionName alone sums all versions and aliases. Lambda timestamps a
 # datapoint at the start of the invocation, so a run that times out lands
 # up to `timeout` seconds in the past: the window covers that.
@@ -12,7 +17,10 @@ locals {
     "reservation-reminders" = {
       function_name = module.reservation_reminders_fn.function_name
       timeout       = module.reservation_reminders_fn.timeout
-      action        = "Guests may not be getting booking reminders. Check its logs; the next run (every 15 minutes) retries."
+      action        = "Guests may not be getting booking reminders. Two runs within 45 minutes failed: check its logs."
+      period        = 900
+      evaluation    = 3
+      datapoints    = 2
     }
     "data-retention" = {
       function_name = module.data_retention_fn.function_name
@@ -52,15 +60,14 @@ resource "aws_cloudwatch_metric_alarm" "scheduled_job_errors" {
   dimensions        = { FunctionName = each.value.function_name }
 
   statistic           = "Sum"
-  period              = 300
-  evaluation_periods  = ceil(each.value.timeout / 300) + 1
-  datapoints_to_alarm = 1
+  period              = try(each.value.period, 300)
+  evaluation_periods  = try(each.value.evaluation, ceil(each.value.timeout / 300) + 1)
+  datapoints_to_alarm = try(each.value.datapoints, 1)
   comparison_operator = "GreaterThanOrEqualToThreshold"
   threshold           = 1
   treat_missing_data  = "notBreaching"
 
   alarm_actions = [module.alerts.topic_arn]
-  ok_actions    = [module.alerts.topic_arn]
 
   tags = {
     Environment = var.env

@@ -108,6 +108,17 @@ class DemoRequestTest(unittest.TestCase):
         self.assertEqual(set(body["fields"]), {"firstName", "email", "phone", "company"})
         self.ses.send_email.assert_not_called()
 
+    def test_addresses_ses_refuses_are_field_errors(self):
+        for email in ("anna.\u00f6berg@restaurang.se", "a@f\u00f6retag.se", "a@x..se", "a@-x.se", "a@x-.se",
+                      "a..b@x.se", ".a@x.se", "a.@x.se", "a:b@x.se", "(a@x.se", "a@x.se.", "a" * 65 + "@x.se"):
+            status, body = self.call(event(payload(email=email)))
+            self.assertEqual((status, list(body["fields"])), (422, ["email"]), email)
+        self.ses.send_email.assert_not_called()
+
+    def test_ordinary_addresses_pass(self):
+        for email in ("a.b+c@d-e.co.uk", "o'brien@kok.ie", "anna_berg@mail.restaurang.se"):
+            self.assertEqual(self.call(event(payload(email=email)))[0], 200, email)
+
     def test_date_rules(self):
         saturday = TODAY + timedelta(days=5)
         for bad in [TODAY.isoformat(), (TODAY - timedelta(days=1)).isoformat(), saturday.isoformat(),

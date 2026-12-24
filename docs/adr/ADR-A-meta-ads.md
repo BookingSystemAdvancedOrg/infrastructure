@@ -100,7 +100,7 @@ list connected tenants without a Scan.
 
 | PK | SK | Item |
 |---|---|---|
-| `TENANT#<t>` | `CONNECTION` | `status` (`connected` \| `needs_reauth` \| `disconnected`), `businessId`, `adAccountId`, `pageId`, `instagramId?`, `currency`, `dsa{beneficiary, payor}`, `monthlyCapSek`, `paused` (operator), `connectedAt`, `connectedBy`, `version`; `GSI1PK=CONNECTED`, `GSI1SK=<t>` while connected |
+| `TENANT#<t>` | `CONNECTION` | `status` (`connected` \| `needs_reauth` \| `disconnected`), `businessId`, `adAccountId`, `pageId`, `instagramId?`, `currency`, `dsa{beneficiary, payor}`, `monthlyCapSek`, `paused` (operator), `capPausePending?` (month whose cap pause the sweep must finish), `connectedAt`, `connectedBy`, `version`; `GSI1PK=CONNECTED`, `GSI1SK=<t>` while connected |
 | `TENANT#<t>` | `OAUTH#<state>` | `sub`, `createdAt`, `ttl` = +10 min |
 | `TENANT#<t>` | `CAMPAIGN#<campaignId>` | `locationId`, `goal`, `status` (`publishing` \| `paused` \| `active` \| `completed` \| `failed` \| `rejected`), `creative{menuItemId, imageKey, headline<=40, primaryText<=125, cta}`, `budgetSek`, `startDate`, `endDate`, `radiusKm`, `utmCampaign`, `meta{campaignId, adSetId, creativeId, adId, imageHash}`, `executionArn`, `error?{code}` (`failed` only: a MarkFailed code or `start_failed`), `version`, `createdBy`, `createdAt` |
 | `TENANT#<t>` | `INSIGHT#<campaignId>#<yyyy-mm-dd>` | `impressions`, `reach`, `clicks`, `spendOre`, `bookings`, `orders`, `revenueOre`, `ttl` = +25 months |
@@ -142,7 +142,7 @@ campaign or menu item; 409 `not_connected`, `assets_missing`, `cap_exceeded`,
 429 `quota_exceeded`.
 
 Campaign `error.code` (routes 9 and 10, status `failed`, never a `field`):
-MarkFailed stores `meta_unavailable` unless the workflow's cause names
+MarkFailed stores `meta_unavailable` unless a guard refused with
 `kill_switch`, `not_connected`, `assets_missing`, `unknown_image`,
 `invalid_status`, `feature_not_in_plan` or `not_found`; the sweep stores
 `start_failed` when it cannot start a publish stranded for 10 minutes
@@ -193,7 +193,8 @@ ADR-G consumes `MetaConnection.*` to enable or disable posting.
   only, nothing else in Step Functions); `bedrock:InvokeModel` on one model/inference profile ARN;
   S3 `GetObject` on the menu-image bucket; `dynamodb:Query` on the marketing
   table (read-only, `TENANT#*#STATS`); `events:PutEvents` on the bus;
-  `cloudwatch:PutMetricData` (namespace condition).
+  `cloudwatch:PutMetricData` (namespace condition); `sqs:SendMessage` on the
+  jobs DLQ for the `meta-ads-jobs` role.
 - ECR repos are created by Run 0; the module's `wiring` output lists both
   functions for `lambda_releases` and `tenant_aware_role_names`. Purge is
   the `tenant.purge` hook (CONTRACTS.md section 9): `meta-ads` deletes its

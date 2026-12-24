@@ -725,7 +725,7 @@ resource "aws_lambda_function_event_invoke_config" "translate" {
 
 resource "aws_cloudwatch_metric_alarm" "translate_dlq" {
   alarm_name          = "${local.prefix}phone-agent-translate-dlq"
-  alarm_description   = "Ended calls whose transcript translation could not be delivered or kept failing"
+  alarm_description   = "Ended calls whose transcript translation could not be delivered or kept failing (function errors included)"
   namespace           = "AWS/SQS"
   metric_name         = "ApproximateNumberOfMessagesVisible"
   dimensions          = { QueueName = aws_sqs_queue.translate_dlq.name }
@@ -742,8 +742,71 @@ resource "aws_cloudwatch_metric_alarm" "translate_dlq" {
   }
 }
 
+# phone-agent-jobs (scheduled, async): a run that fails all of Lambda's retries
+# lands in its DLQ; one transient error the retry fixes is not an alert.
+# 6 h retention: nothing consumes it (the next run does the same work), so the
+# alarm clears by itself and the next failure mails again.
+resource "aws_sqs_queue" "jobs_dlq" {
+  name                      = "${local.prefix}phone-agent-jobs-dlq"
+  message_retention_seconds = 21600
+  sqs_managed_sse_enabled   = true
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_iam_role_policy" "jobs_dlq" {
+  name = "jobs-dlq"
+  role = aws_iam_role.fn["phone-agent-jobs"].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid      = "FailedEvents"
+      Effect   = "Allow"
+      Action   = "sqs:SendMessage"
+      Resource = aws_sqs_queue.jobs_dlq.arn
+    }]
+  })
+}
+
+resource "aws_lambda_function_event_invoke_config" "jobs" {
+  function_name                = aws_lambda_function.fn["phone-agent-jobs"].function_name
+  qualifier                    = aws_lambda_alias.live["phone-agent-jobs"].name
+  maximum_retry_attempts       = 2
+  maximum_event_age_in_seconds = 3600
+
+  destination_config {
+    on_failure {
+      destination = aws_sqs_queue.jobs_dlq.arn
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.jobs_dlq]
+}
+
+resource "aws_cloudwatch_metric_alarm" "jobs_dlq" {
+  alarm_name          = "${local.prefix}phone-agent-jobs-dlq"
+  alarm_description   = "A phone agent sweep or nightly job failed after all retries"
+  namespace           = "AWS/SQS"
+  metric_name         = "ApproximateNumberOfMessagesVisible"
+  dimensions          = { QueueName = aws_sqs_queue.jobs_dlq.name }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
 resource "aws_cloudwatch_metric_alarm" "errors" {
-  for_each            = local.functions
+  # Not the two async jobs: their final failures are alarmed on translate_dlq and jobs_dlq.
+  for_each            = { for k, v in local.functions : k => v if !contains(["phone-agent-jobs", "phone-agent-translate"], k) }
   alarm_name          = "${local.prefix}${each.key}-errors"
   alarm_description   = "${each.key} Lambda errors"
   namespace           = "AWS/Lambda"
@@ -798,18 +861,108 @@ resource "aws_cloudwatch_metric_alarm" "provider_errors" {
   }
 }
 
+resource "aws_cloudwatch_metric_alarm" "provider_errors_hour" {
+  alarm_name          = "${local.name}-provider-errors-hour"
+  alarm_description   = "Callers heard the error sentence 3 times or more within an hour (quiet hours never reach the burst alarm)"
+  namespace           = "Booqy/PhoneAgent"
+  metric_name         = "ProviderErrors"
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 3
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# A hanging model or tool ends the turn at the deadline: no ProviderErrors, no
+# Lambda error, and too few samples for the p95 alarms at low call volume.
+resource "aws_cloudwatch_metric_alarm" "turn_cut" {
+  alarm_name          = "${local.name}-turns-cut-hour"
+  alarm_description   = "5 or more agent turns within an hour ran out of time before an answer (model or booking tools hanging)"
+  namespace           = "Booqy/PhoneAgent"
+  metric_name         = "TurnCut"
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 5
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# Two latency budgets (ADR-L): 2.5 s without tools, 3.0 s with a tool call.
+# IF(samples >= 5): p95 of a few turns is just the slowest one.
 resource "aws_cloudwatch_metric_alarm" "turn_latency" {
   alarm_name          = "${local.name}-turn-latency-p95"
-  alarm_description   = "Agent turn latency p95 above 2.5 s for 15 minutes"
-  namespace           = "Booqy/PhoneAgent"
-  metric_name         = "TurnLatencyMs"
-  extended_statistic  = "p95"
-  period              = 300
+  alarm_description   = "Agent turn latency p95 without tools above 2.5 s for 15 minutes"
   evaluation_periods  = 3
   threshold           = 2500
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
+
+  metric_query {
+    id          = "guarded"
+    expression  = "IF(samples >= 5, p95)"
+    label       = "TurnLatencyMs p95"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = { p95 = "p95", samples = "SampleCount" }
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = "Booqy/PhoneAgent"
+        metric_name = "TurnLatencyMs"
+        period      = 300
+        stat        = metric_query.value
+      }
+    }
+  }
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "tool_turn_latency" {
+  alarm_name          = "${local.name}-tool-turn-latency-p95"
+  alarm_description   = "Agent turn latency p95 with tools above 3 s for 15 minutes"
+  evaluation_periods  = 3
+  threshold           = 3000
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  metric_query {
+    id          = "guarded"
+    expression  = "IF(samples >= 5, p95)"
+    label       = "ToolTurnLatencyMs p95"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = { p95 = "p95", samples = "SampleCount" }
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = "Booqy/PhoneAgent"
+        metric_name = "ToolTurnLatencyMs"
+        period      = 300
+        stat        = metric_query.value
+      }
+    }
+  }
 
   tags = {
     Environment = var.environment

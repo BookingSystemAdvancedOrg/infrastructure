@@ -14,10 +14,13 @@ post-visit review requests.
   DELETE), hourly schedule `<prefix>google-business-sync`, bus rule on
   `GuestVisit.Recorded` (kind booking/order) with retries and an SQS DLQ
   (shared with the one-time schedules), secret `${prefix}google-business/app`
-  (OAuth client, value set by hand), Errors and DLQ alarms.
+  (OAuth client, value set by hand). Failed async jobs go to the same DLQ
+  after 2 retries. Alarms: API errors, DLQ, sync platform fault
+  (`Booqy/GoogleBusiness SyncPlatformFailed`).
 - Client: `GOOGLE_BUSINESS_CLIENT` from the root `google_business_client`
   (default simulator; refused in prod at runtime).
 - IAM (new roles only, **owner to approve**):
+  - jobs role: `sqs:SendMessage` on its DLQ (failed async invokes);
   - both functions: own table + GSI CRUD; Secrets Manager create/put/get/
     delete/tag on `booqy/<env>/google-business/*`; get on the app secret;
     `scheduler:DeleteSchedule` on `schedule/<prefix>google-business/*`;
