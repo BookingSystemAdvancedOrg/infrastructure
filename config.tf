@@ -1675,7 +1675,8 @@ module "notification_fn" {
   finance_table_name                   = module.finance.table_name
   request_guard_table_name             = module.request_guard.table_name
   # Short manage links in booking SMS while the restaurant's own site is not live
-  short_link_base = "${local.admin_app_url}/api/k"
+  short_link_base             = "${local.admin_app_url}/api/k"
+  sms_monthly_spend_limit_usd = var.sms_monthly_spend_limit_usd
 }
 module "pre_signed_url_fn" {
   source                  = "./compute/lambda/pre-signed-url"

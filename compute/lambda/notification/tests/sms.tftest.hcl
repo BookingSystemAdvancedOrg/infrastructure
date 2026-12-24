@@ -39,3 +39,32 @@ run "short_links" {
     error_message = "Without SHORT_LINK_BASE every booking SMS carries the long link and costs more"
   }
 }
+
+run "sms_stop_before_the_account_limit" {
+  variables {
+    sms_monthly_spend_limit_usd = 50
+  }
+
+  assert {
+    condition     = aws_lambda_function.this.environment[0].variables["SMS_PLATFORM_PARTS_PER_MONTH"] == "600"
+    error_message = "50 USD a month is 600 SMS parts at 90% of the limit"
+  }
+}
+
+run "no_part_lost_to_rounding" {
+  variables {
+    sms_monthly_spend_limit_usd = 33
+  }
+
+  assert {
+    condition     = aws_lambda_function.this.environment[0].variables["SMS_PLATFORM_PARTS_PER_MONTH"] == "396"
+    error_message = "33 USD a month is 396 SMS parts at 90% of the limit"
+  }
+}
+
+run "no_limit_no_cap" {
+  assert {
+    condition     = aws_lambda_function.this.environment[0].variables["SMS_PLATFORM_PARTS_PER_MONTH"] == ""
+    error_message = "Without a managed SMS limit there must be no cap"
+  }
+}

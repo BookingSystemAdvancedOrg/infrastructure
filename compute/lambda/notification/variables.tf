@@ -121,3 +121,9 @@ variable "short_link_base" {
   description = "Base of the short manage links in SMS (<base>/<code>), served by get-reservation's GET /k/{code}; used while the restaurant's own site is not live"
   type        = string
 }
+
+variable "sms_monthly_spend_limit_usd" {
+  description = "The account's monthly SMS spend limit in USD (root variable of the same name), turned into SMS_PLATFORM_PARTS_PER_MONTH; null = no cap"
+  type        = number
+  default     = null
+}
