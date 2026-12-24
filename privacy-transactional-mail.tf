@@ -48,8 +48,8 @@ resource "aws_sesv2_configuration_set_event_destination" "transactional_metrics"
   }
 }
 
-# notification sends with ConfigurationSetName: SES then also authorizes
-# ses:SendEmail against the configuration set.
+# notification sends with ConfigurationSetName: SES then also authorizes the
+# send against the configuration set.
 resource "aws_iam_role_policy" "notification_transactional_config_set" {
   name = "ses-transactional-configuration-set"
   role = module.notification_role.role_name
@@ -59,7 +59,7 @@ resource "aws_iam_role_policy" "notification_transactional_config_set" {
     Statement = [{
       Sid      = "SendWithTransactionalConfigurationSet"
       Effect   = "Allow"
-      Action   = "ses:SendEmail"
+      Action   = ["ses:SendEmail", "ses:SendRawEmail"] # Raw: a booking confirmation carries an .ics
       Resource = aws_sesv2_configuration_set.transactional.arn
     }]
   })
