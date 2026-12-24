@@ -53,6 +53,7 @@ resource "aws_lambda_function" "this" {
       MAIL_OUTBOX_BUCKET_NAME              = var.mail_outbox_bucket_name         # dev only: best-effort copy of emails and SMS ("" = none)
       FINANCE_TABLE_NAME                   = var.finance_table_name              # counts emails and SMS sent per restaurant and day
       REQUEST_GUARD_TABLE_NAME             = var.request_guard_table_name        # sent#<hash> markers: a retried record never sends twice
+      SHORT_LINK_BASE                      = var.short_link_base                 # .../api/k: the short manage link in a booking SMS
       # + the consent withdrawal link in booking confirmations (root privacy-consent.tf)
     }, var.privacy_env)
   }

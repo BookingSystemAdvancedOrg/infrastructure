@@ -5,9 +5,9 @@
 # text and, for failed-charge statuses, email the customer.
 #
 # Scoped to exactly the four stream-read actions the event source mapping's
-# polling needs - not dynamodb:*, which would also grant table-item actions
-# (GetItem, PutItem, Scan, etc.) this Lambda never uses, since it only ever
-# reacts to records the stream hands it and never queries the live table.
+# polling needs - not dynamodb:*: this Lambda only reacts to records the
+# stream hands it and never reads the live table. Its one item right there is
+# writing short links (short_links below).
 
 data "aws_caller_identity" "current" {}
 
@@ -51,6 +51,29 @@ resource "aws_iam_role_policy" "dynamodb_stream_read" {
           "dynamodb:ListStreams",
         ]
         Resource = "${var.reservation_stream_arn}"
+      }
+    ]
+  })
+}
+
+# The short manage link in a booking SMS (GET /k/{code}) is a LINK#<code> row
+# in the reservation table. LINK# rows only: this role can never write a
+# booking.
+resource "aws_iam_role_policy" "short_links" {
+  name = "reservation-short-links"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "WriteShortLinks"
+        Effect   = "Allow"
+        Action   = "dynamodb:PutItem"
+        Resource = var.reservation_table_arn
+        Condition = {
+          "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["LINK#*"] }
+        }
       }
     ]
   })

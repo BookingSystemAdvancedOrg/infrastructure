@@ -30,6 +30,7 @@ variables {
   catering_requests_table_name         = "dev-catering-requests"
   finance_table_name                   = "dev-finance"
   request_guard_table_name             = "dev-request-guard"
+  short_link_base                      = "https://admin.example.se/api/k"
 }
 
 run "a_failed_notice_is_kept" {

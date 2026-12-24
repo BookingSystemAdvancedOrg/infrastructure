@@ -557,6 +557,7 @@ module "block_table_role" {
 module "notification_role" {
   source                       = "./security/iam/notification"
   environment                  = var.env
+  reservation_table_arn        = module.reservation.table_arn
   reservation_stream_arn       = module.reservation.stream_arn
   order_stream_arn             = module.order.stream_arn
   catering_requests_stream_arn = module.catering_requests.stream_arn
@@ -1673,6 +1674,8 @@ module "notification_fn" {
   mail_outbox_bucket_name              = local.mail_outbox_bucket
   finance_table_name                   = module.finance.table_name
   request_guard_table_name             = module.request_guard.table_name
+  # Short manage links in booking SMS while the restaurant's own site is not live
+  short_link_base = "${local.admin_app_url}/api/k"
 }
 module "pre_signed_url_fn" {
   source                  = "./compute/lambda/pre-signed-url"

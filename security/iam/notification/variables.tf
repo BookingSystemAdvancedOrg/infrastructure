@@ -75,3 +75,9 @@ variable "request_guard_table_arn" {
   description = "The request-guard table holding the sent#<hash> notice markers (PutItem and DeleteItem only)"
   type        = string
 }
+
+variable "reservation_table_arn" {
+  description = "ARN of the reservation table - PutItem on LINK# rows only (short manage links in SMS)"
+  type        = string
+  sensitive   = false
+}
