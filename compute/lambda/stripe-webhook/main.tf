@@ -42,6 +42,7 @@ resource "aws_lambda_function" "this" {
       ENVIRONMENT                    = var.environment
       LOCATION_TABLE_NAME            = var.location_table_name
       RESERVATION_TABLE_NAME         = var.reservation_table_name
+      SLOT_OCCUPANCY_TABLE_NAME      = var.slot_occupancy_table_name
       PAYMENT_DELINQUENCY_TABLE_NAME = var.payment_delinquency_table_name
       STRIPE_WEBHOOK_SECRET_ARN      = var.stripe_webhook_secret_arn # Secrets Manager secret holding the endpoint signing secret (whsec_...), filled in by payments/stripe
       STRIPE_SECRET_ARN              = var.stripe_secret_arn         # platform key {"apiKey": ...}: reads a disputed PaymentIntent

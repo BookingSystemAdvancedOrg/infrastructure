@@ -221,3 +221,41 @@ resource "aws_codedeploy_deployment_group" "this" {
     Environment = var.environment
   }
 }
+
+# ---------- missing permissions (every function, one alarm) ----------
+#
+# AWS refusing one of our own calls is always a bug in this repo's IAM, never
+# a guest's doing, and the handlers catch it (a 503, an email not sent), so
+# Lambda Errors never shows it. One shared metric keeps this at one alarm.
+
+resource "aws_cloudwatch_log_metric_filter" "access_denied" {
+  for_each = var.functions
+
+  name           = "${each.key}-access-denied"
+  log_group_name = "/aws/lambda/${each.key}"
+  pattern        = "?AccessDenied ?\"not authorized to perform\""
+
+  metric_transformation {
+    name      = "AccessDenied"
+    namespace = "Booqy/${var.environment}"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "access_denied" {
+  alarm_name          = "${local.prefix}lambda-access-denied"
+  alarm_description   = "AWS refused a call from one of the Lambdas: its role misses a permission, so a feature is broken for everyone (an email not sent, something not saved). Search all /aws/lambda/ log groups for AccessDenied; the message names the role, action and resource. Fix it in security/iam."
+  namespace           = "Booqy/${var.environment}"
+  metric_name         = "AccessDenied"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}

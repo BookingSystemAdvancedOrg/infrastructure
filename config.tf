@@ -531,6 +531,7 @@ module "stripe_webhook_role" {
   location_table_arn            = module.location.table_arn
   reservation_table_arn         = module.reservation.table_arn
   payment_delinquency_table_arn = module.payment_delinquency.table_arn
+  slot_occupancy_table_arn      = module.slot_occupancy.table_arn
   webhook_secret_arn            = module.stripe_webhooks.reservation_webhook_secret_arn
   stripe_secret_arn             = module.platform_secrets.stripe_secret_arn
   region                        = var.aws_region
@@ -1701,6 +1702,7 @@ module "stripe_webhook_fn" {
   location_table_name            = module.location.table_name
   reservation_table_name         = module.reservation.table_name
   payment_delinquency_table_name = module.payment_delinquency.table_name
+  slot_occupancy_table_name      = module.slot_occupancy.table_name
   stripe_webhook_secret_arn      = module.stripe_webhooks.reservation_webhook_secret_arn
   stripe_secret_arn              = module.platform_secrets.stripe_secret_arn
   tenant_table_name              = module.tenant.table_name

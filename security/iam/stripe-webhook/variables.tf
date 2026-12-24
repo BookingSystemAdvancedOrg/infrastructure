@@ -39,3 +39,9 @@ variable "stripe_secret_arn" {
   type        = string
   sensitive   = false
 }
+
+variable "slot_occupancy_table_arn" {
+  description = "ARN of the slot occupancy table - UpdateItem only, keeps a held table when its booking is confirmed"
+  type        = string
+  sensitive   = false
+}

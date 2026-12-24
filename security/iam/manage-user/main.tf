@@ -52,6 +52,7 @@ resource "aws_iam_role_policy" "dynamodb_full" {
           "dynamodb:GetItem",
           "dynamodb:PutItem",
           "dynamodb:Query",
+          "dynamodb:UpdateItem", # the guide: guideCompletedAt on the caller's own row
         ]
         Resource = "${var.user_table_arn}"
       },

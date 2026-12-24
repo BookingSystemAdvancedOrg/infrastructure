@@ -180,7 +180,7 @@ resource "aws_iam_role_policy" "ses_send_email" {
       {
         Sid      = "SendEmailFromNoReplyIdentity"
         Effect   = "Allow"
-        Action   = "ses:SendEmail"
+        Action   = ["ses:SendEmail", "ses:SendRawEmail"] # Raw: a booking confirmation carries an .ics
         Resource = "${var.ses_identity_arn}"
       },
       {
@@ -190,7 +190,7 @@ resource "aws_iam_role_policy" "ses_send_email" {
         # this account, but only for mail sent FROM the no-reply address.
         Sid      = "SendToVerifiedRecipientIdentities"
         Effect   = "Allow"
-        Action   = "ses:SendEmail"
+        Action   = ["ses:SendEmail", "ses:SendRawEmail"] # Raw: a booking confirmation carries an .ics
         Resource = "arn:aws:ses:${var.region}:${data.aws_caller_identity.current.account_id}:identity/*"
         Condition = {
           StringLike = {

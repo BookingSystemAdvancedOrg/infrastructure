@@ -45,6 +45,7 @@ locals {
       memory  = 512
       env = merge(local.common_env, {
         GOOGLE_REDIRECT_URI = "${var.admin_app_url}/installningar?google=1"
+        USER_TABLE_NAME     = var.user_table_name # staff reach only their own location
       })
     }
     google-business-jobs = {

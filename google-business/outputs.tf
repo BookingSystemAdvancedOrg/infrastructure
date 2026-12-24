@@ -7,7 +7,7 @@ output "wiring" {
       google_business      = aws_iam_role.fn["google-business"].name
       google_business_jobs = aws_iam_role.fn["google-business-jobs"].name
     }
-    staff_check_role_names = {} # owner-only routes
+    staff_check_role_names = { google_business = aws_iam_role.fn["google-business"].name }
     api_integrations = {
       "google-business" = {
         function_name = aws_lambda_function.fn["google-business"].function_name

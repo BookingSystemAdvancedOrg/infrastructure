@@ -163,3 +163,23 @@ resource "aws_iam_role_policy" "logs" {
     ]
   })
 }
+
+# A pending booking made from a table hold is confirmed here when the guest
+# closed the page after adding the card: the hold's slot rows are kept in the
+# same transaction.
+resource "aws_iam_role_policy" "slot_occupancy" {
+  name = "slot-occupancy-keep-hold"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "KeepHeldTables"
+        Effect   = "Allow"
+        Action   = "dynamodb:UpdateItem"
+        Resource = var.slot_occupancy_table_arn
+      }
+    ]
+  })
+}

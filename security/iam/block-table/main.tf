@@ -91,10 +91,12 @@ resource "aws_iam_role_policy" "dynamodb_full" {
         Sid    = "ItemAccessSlotOccupancyTable"
         Effect = "Allow"
         Action = [
+          "dynamodb:BatchGetItem", # the lock versions of the table, read before every new block
           "dynamodb:DeleteItem",
           "dynamodb:GetItem",
           "dynamodb:PutItem",
           "dynamodb:Query",
+          "dynamodb:UpdateItem", # the lock update in the same transaction
         ]
         Resource = "${var.slot_occupancy_table_arn}"
       }
