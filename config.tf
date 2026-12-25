@@ -2219,7 +2219,7 @@ module "lambda_releases" {
   alert_topic_arn = module.alerts.topic_arn
 
   # prod: 10% of traffic for 5 minutes, then 100%, rolled back automatically
-  # if the function's error-rate or throttle alarm fires.
+  # if the function's error alarm or the shared throttle alarm fires.
   # dev: all at once, no alarms (they are billed monthly even when idle);
   # a deployment that fails outright is still rolled back.
   # For the linear rollout (10% more every minute) set type
