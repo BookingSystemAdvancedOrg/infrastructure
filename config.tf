@@ -418,6 +418,7 @@ module "mark_arrived_role" {
   # The card link SMS of a booking that grew past the card threshold
   # (lambda:InvokeFunction on the live alias only).
   notification_function_arn = module.notification_fn.alias_arn
+  finance_table_arn         = module.finance.table_arn # this month's SMS count (GetItem)
 }
 module "create_location_role" {
   source             = "./security/iam/create-location"
@@ -1636,6 +1637,8 @@ module "mark_arrived_fn" {
   # invoke) with the short /k/ link (get-reservation, through the admin app's /api).
   notification_function_arn = module.notification_fn.alias_arn
   short_link_base           = "${local.admin_app_url}/api/k"
+  finance_table_name        = module.finance.table_name
+  sms_parts_per_month       = module.notification_fn.sms_parts_per_month
 }
 module "no_show_check_fn" {
   source                         = "./compute/lambda/no-show-check"
