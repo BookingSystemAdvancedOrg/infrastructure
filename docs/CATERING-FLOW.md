@@ -150,6 +150,11 @@ on `version`); read by catering-requests and catering-offer.
 | `<tenantId>/signed/<requestId>/v<NNNN>/` `restaurant-bankid.json`, `customer-bankid.json` or `customer-acceptance.json` (the first signer's evidence copied in from offers/), `offer.pdf`, `manifest.json` (SHA-256 of every file), written when the second signer signs (either order is supported) | the second signer: catering-customer (restaurant first), catering-offer (customer first) | per object: prod COMPLIANCE 7 years rounded up to 31 December of that year (Bokföringslagen), dev GOVERNANCE 1 day (`DOCUMENT_LOCK_MODE` / `DOCUMENT_LOCK_DAYS` / `DOCUMENT_LOCK_YEAR_END`, `s3:PutObjectRetention`) |
 | `<tenantId>/invoices/<stripeInvoiceId>.pdf` | nothing yet: Stripe hosts the invoices; a writer must set the same per-object lock | same as signed/ |
 
+A GDPR erasure (guest-privacy) deletes the guest's unlocked files under
+`<tenantId>/offers/`, every version. Its role reaches nothing else in the
+bucket and cannot bypass a lock: `signed/` and locked versions stay until
+their retention ends.
+
 Never hand out object URLs - presigned GET only (`…/documents/{offer|signed|signature}`).
 
 ## Magic links

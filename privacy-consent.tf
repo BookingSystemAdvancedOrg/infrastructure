@@ -92,7 +92,8 @@ module "guest_privacy_role" {
     module.order.table_arn,
     module.catering_requests.table_arn,
   ]
-  catering_history_table_arn = module.catering_request_history.table_arn
+  catering_history_table_arn    = module.catering_request_history.table_arn
+  catering_documents_bucket_arn = module.catering_documents.bucket_arn
 }
 
 # The shared tenant-context read policy (the tenant check in for_jwt).
@@ -118,6 +119,8 @@ module "guest_privacy_fn" {
   order_table_name             = module.order.table_name
   catering_requests_table_name = module.catering_requests.table_name
   catering_history_table_name  = module.catering_request_history.table_name
+
+  catering_documents_bucket_name = module.catering_documents.bucket_name
 }
 
 # --- consent log access for existing functions --------------------------------
