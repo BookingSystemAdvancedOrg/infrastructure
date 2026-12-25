@@ -2135,6 +2135,9 @@ module "alerts" {
   dlq_queue_names         = module.dead_letter.queue_names
   replay_function_name    = module.dlq_replay_fn.function_name
   replay_interval_minutes = var.dlq_replay_interval_minutes
+  scheduled_jobs          = local.scheduled_jobs
+
+  lambda_concurrency_quota = var.lambda_concurrency_quota
 
   sms_monthly_spend_limit_usd        = var.sms_monthly_spend_limit_usd
   sms_delivery_logging               = var.sms_delivery_logging
@@ -2147,6 +2150,10 @@ module "alerts" {
   api_id       = module.api_gateway.api_id
   api_name     = module.api_gateway.api_name
   api_endpoint = module.api_gateway.api_endpoint
+  # Per-route failures, from the API's access log.
+  api_access_log_group_name  = module.api_gateway.access_log_group_name
+  critical_route_keys        = module.api_gateway.critical_route_keys
+  detailed_metric_route_keys = module.api_gateway.detailed_metric_route_keys
   cloudfront_distributions = merge(
     {
       admin    = module.cloudfront_private.distribution_id

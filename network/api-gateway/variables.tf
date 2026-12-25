@@ -417,6 +417,29 @@ variable "throttle_burst_limit" {
   default     = 1000
 }
 
+# Cognito's UserAuthentication quota is 120 requests per second per account
+# (Service Quotas, both accounts, 2026-12-25). InitiateAuth (login) and
+# GetTokensFromRefreshToken (refresh) share it, so the two limits together
+# stay below it.
+variable "login_throttle_rate_limit" {
+  description = "Steady requests per second for POST /auth/login, all restaurants together (burst: twice this)"
+  type        = number
+  sensitive   = false
+  default     = 30
+}
+
+variable "refresh_throttle_rate_limit" {
+  description = "Steady requests per second for POST /auth/refresh, all restaurants together (burst: twice this)"
+  type        = number
+  sensitive   = false
+  default     = 80
+
+  validation {
+    condition     = var.refresh_throttle_rate_limit + var.login_throttle_rate_limit < 120
+    error_message = "Login and refresh together must stay below Cognito's UserAuthentication quota (120 requests per second)."
+  }
+}
+
 variable "booking_throttle_rate_limit" {
   description = "Steady-state requests per second for EACH public write route (online booking, table holds, food orders, catering requests) - all restaurants and guests together, so it must cover the platform's peak (Friday dinner rush). Abuse is stopped per IP / phone / e-mail and by the sites' AWS WAF bot check, not here"
   type        = number

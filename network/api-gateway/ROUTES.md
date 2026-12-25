@@ -1,9 +1,9 @@
 <!-- GENERATED FILE - do not hand-edit. Run `python3 generate_routes.py` -->
-<!-- after changing routes in main.tf to bring this back in sync.        -->
+<!-- after changing routes in a *.tf file to bring this back in sync.    -->
 
 # HTTP API routes
 
-One row per route defined in `main.tf`. `Auth` is `NONE` (no token required),
+One row per route defined in the `*.tf` files here. `Auth` is `NONE` (no token required),
 `JWT` (a valid access token from the TENANT user pool in the `Authorization`
 header, validated by the `cognito` authorizer; the Lambda then checks the
 token's tenant_id against the resource) or `JWT (operator)` (an access token
@@ -14,6 +14,7 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 |---|---|---|---|
 | GET | `/locations/{locationId}` | JWT | get-location |
 | GET | `/locations` | JWT | get-location |
+| GET | `/locations/{locationId}/public-info` | NONE | get-location |
 | POST | `/locations` | JWT | create-location |
 | PUT | `/locations/{locationId}` | JWT | create-location |
 | GET | `/locations/{locationId}/menu` | NONE | get-menu |
@@ -50,13 +51,19 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | DELETE | `/locations/{locationId}/layout-elements/{proxy+}` | JWT | manage-layout-element |
 | POST | `/locations/{locationId}/layout/publish` | JWT | publish-layout |
 | GET | `/locations/{locationId}/layout/versions` | JWT | list-layout-version |
+| DELETE | `/locations/{locationId}/layout/versions/{versionId}` | JWT | list-layout-version |
+| GET | `/locations/{locationId}/layout/active` | NONE | list-layout-version |
 | POST | `/locations/{locationId}/layout/versions/{versionId}/activate` | JWT | activate-layout-version |
+| PUT | `/locations/{locationId}/layout/pending-activation` | JWT | activate-layout-version |
+| DELETE | `/locations/{locationId}/layout/pending-activation` | JWT | activate-layout-version |
 | POST | `/auth/{proxy+}` | NONE | manage-auth |
+| POST | `/auth/login` | NONE | manage-auth |
+| POST | `/auth/refresh` | NONE | manage-auth |
 | GET | `/users/{proxy+}` | JWT | manage-user |
 | POST | `/users/{proxy+}` | JWT | manage-user |
 | PUT | `/users/{proxy+}` | JWT | manage-user |
 | DELETE | `/users/{proxy+}` | JWT | manage-user |
-| GET | `/list-users` | JWT | list-users |
+| GET | `/list-users` | JWT | manage-user |
 | GET | `/menu-images/presigned-url` | JWT | pre-signed-url |
 | GET | `/locations/{locationId}/orders` | JWT | manage-order |
 | POST | `/locations/{locationId}/orders` | JWT | manage-order |
@@ -100,7 +107,7 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | GET | `/locations/{locationId}/catering/requests/{requestId}/customer` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/sign` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/sign/status` | NONE | catering-customer |
-| POST | `/locations/{locationId}/catering/requests/{requestId}/customer/accept` | NONE | catering-customer (retired, always 409 acceptance_not_allowed) |
+| POST | `/locations/{locationId}/catering/requests/{requestId}/customer/accept` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/change` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/reject` | NONE | catering-customer |
 | POST | `/locations/{locationId}/catering/requests/{requestId}/customer/checkout` | NONE | catering-customer |
@@ -220,8 +227,8 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | DELETE | `/platform/tenants/{tenantId}/booqy-access/sessions/{sessionId}` | JWT (operator) | platform-tenants |
 | GET | `/tenant` | JWT | tenant-account |
 | PATCH | `/tenant` | JWT | tenant-account |
-| GET | `/tenant/booqy-access` | JWT | tenant-account |
 | POST | `/tenant/stripe/account-link` | JWT | tenant-account |
+| GET | `/tenant/booqy-access` | JWT | tenant-account |
 | GET | `/insights` | JWT | insights |
 | GET | `/site-config` | NONE | tenant-site-config |
 | GET | `/marketing/{proxy+}` | JWT | marketing |
@@ -240,8 +247,119 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | GET | `/locations/{locationId}/accounting` | JWT | accounting |
 | PUT | `/locations/{locationId}/accounting` | JWT | accounting |
 | GET | `/locations/{locationId}/accounting/export` | JWT | accounting |
+| GET | `/tenant/billing` | JWT | tenant-account |
+| POST | `/tenant/billing/card-session` | JWT | tenant-account |
+| POST | `/tenant/terms/accept` | JWT | tenant-account |
+| POST | `/tenant/dpa/accept` | JWT | tenant-account |
+| GET | `/locations/{locationId}/events` | JWT | events-tickets |
+| POST | `/locations/{locationId}/events` | JWT | events-tickets |
+| GET | `/locations/{locationId}/events/{eventId}` | JWT | events-tickets |
+| PUT | `/locations/{locationId}/events/{eventId}` | JWT | events-tickets |
+| DELETE | `/locations/{locationId}/events/{eventId}` | JWT | events-tickets |
+| POST | `/locations/{locationId}/events/{eventId}/cancel` | JWT | events-tickets |
+| POST | `/locations/{locationId}/events/{eventId}/publish` | JWT | events-tickets |
+| PUT | `/locations/{locationId}/events/{eventId}/ticket-types/{typeId}` | JWT | events-tickets |
+| DELETE | `/locations/{locationId}/events/{eventId}/ticket-types/{typeId}` | JWT | events-tickets |
+| PUT | `/locations/{locationId}/events/{eventId}/occurrences/{occurrenceId}` | JWT | events-tickets |
+| POST | `/locations/{locationId}/events/{eventId}/occurrences/{occurrenceId}/cancel` | JWT | events-tickets |
+| GET | `/locations/{locationId}/events/{eventId}/occurrences/{occurrenceId}/guest-list` | JWT | events-tickets |
+| POST | `/locations/{locationId}/events/{eventId}/occurrences/{occurrenceId}/check-ins` | JWT | events-tickets |
+| GET | `/locations/{locationId}/events/{eventId}/orders` | JWT | events-tickets |
+| POST | `/locations/{locationId}/events/tickets/{ticketId}/refund` | JWT | events-tickets |
+| GET | `/locations/{locationId}/events/jobs/{jobId}` | JWT | events-tickets |
+| GET | `/public/locations/{locationId}/events` | NONE | events-tickets |
+| GET | `/public/locations/{locationId}/events/{eventId}` | NONE | events-tickets |
+| POST | `/public/locations/{locationId}/events/checkout` | NONE | events-tickets |
+| GET | `/public/tickets/{token}` | NONE | events-tickets |
+| GET | `/public/tickets/{token}/pass` | NONE | events-tickets |
+| POST | `/public/tickets/{token}/transfers` | NONE | events-tickets |
+| POST | `/public/ticket-transfers/{transferToken}/accept` | NONE | events-tickets |
+| DELETE | `/public/tickets/{token}/transfers/{transferId}` | NONE | events-tickets |
+| GET | `/public/locations/{locationId}/gift-cards/offer` | NONE | gift-cards |
+| POST | `/public/locations/{locationId}/gift-cards/checkout` | NONE | gift-cards |
+| POST | `/public/locations/{locationId}/gift-cards/balance` | NONE | gift-cards |
+| GET | `/tenant/gift-cards/settings` | JWT | gift-cards |
+| PUT | `/tenant/gift-cards/settings` | JWT | gift-cards |
+| GET | `/tenant/gift-cards` | JWT | gift-cards |
+| GET | `/tenant/gift-cards/{cardId}` | JWT | gift-cards |
+| POST | `/tenant/gift-cards/{cardId}/adjust` | JWT | gift-cards |
+| POST | `/tenant/gift-cards/{cardId}/refund` | JWT | gift-cards |
+| POST | `/tenant/gift-cards/{cardId}/resend` | JWT | gift-cards |
+| GET | `/tenant/google-business/connection` | JWT | google-business |
+| POST | `/tenant/google-business/connection/start` | JWT | google-business |
+| POST | `/tenant/google-business/connection/callback` | JWT | google-business |
+| DELETE | `/tenant/google-business/connection` | JWT | google-business |
+| GET | `/tenant/google-business/locations` | JWT | google-business |
+| GET | `/locations/{locationId}/google-business` | JWT | google-business |
+| PUT | `/locations/{locationId}/google-business/link` | JWT | google-business |
+| DELETE | `/locations/{locationId}/google-business/link` | JWT | google-business |
+| POST | `/locations/{locationId}/google-business/sync` | JWT | google-business |
+| PUT | `/locations/{locationId}/google-business/review-settings` | JWT | google-business |
+| GET | `/platform/tenants/{tenantId}/google-business` | JWT (operator) | platform-tenants |
+| GET | `/tenant/guests` | JWT | guest-crm |
+| POST | `/tenant/guests/search` | JWT | guest-crm |
+| GET | `/tenant/guests/{guestId}` | JWT | guest-crm |
+| PATCH | `/tenant/guests/{guestId}` | JWT | guest-crm |
+| POST | `/locations/{locationId}/guests/lookup` | JWT | guest-crm |
+| GET | `/tenant/guest-segments` | JWT | guest-crm |
+| PUT | `/tenant/guest-segments/{segmentId}` | JWT | guest-crm |
+| DELETE | `/tenant/guest-segments/{segmentId}` | JWT | guest-crm |
+| GET | `/tenant/guest-segments/{segmentId}/preview` | JWT | guest-crm |
+| POST | `/tenant/guest-segments/{segmentId}/exports` | JWT | guest-crm |
+| POST | `/tenant/guests/rebuild` | JWT | guest-crm |
 | GET | `/platform/help-assistant` | JWT (operator) | help-assistant |
 | POST | `/platform/help-assistant/answers` | JWT (operator) | help-assistant |
+| GET | `/tenant/help-assistant` | JWT | help-assistant |
+| POST | `/tenant/help-assistant/answers` | JWT | help-assistant |
+| GET | `/tenant/meta-ads/connection` | JWT | meta-ads |
+| POST | `/tenant/meta-ads/connection/start` | JWT | meta-ads |
+| POST | `/tenant/meta-ads/connection/callback` | JWT | meta-ads |
+| GET | `/tenant/meta-ads/assets` | JWT | meta-ads |
+| PUT | `/tenant/meta-ads/connection` | JWT | meta-ads |
+| DELETE | `/tenant/meta-ads/connection` | JWT | meta-ads |
+| POST | `/locations/{locationId}/meta-ads/copy` | JWT | meta-ads |
+| POST | `/locations/{locationId}/meta-ads/campaigns` | JWT | meta-ads |
+| GET | `/locations/{locationId}/meta-ads/campaigns` | JWT | meta-ads |
+| GET | `/locations/{locationId}/meta-ads/campaigns/{campaignId}` | JWT | meta-ads |
+| POST | `/locations/{locationId}/meta-ads/campaigns/{campaignId}/activate` | JWT | meta-ads |
+| POST | `/locations/{locationId}/meta-ads/campaigns/{campaignId}/pause` | JWT | meta-ads |
+| GET | `/locations/{locationId}/meta-ads/insights` | JWT | meta-ads |
+| GET | `/platform/meta-ads/settings` | JWT (operator) | platform-tenants |
+| PUT | `/platform/meta-ads/settings` | JWT (operator) | platform-tenants |
+| PUT | `/platform/tenants/{tenantId}/meta-ads` | JWT (operator) | platform-tenants |
+| GET | `/platform/tenants/{tenantId}/meta-ads` | JWT (operator) | platform-tenants |
+| GET | `/locations/{locationId}/personalliggare` | JWT | personalliggare |
+| POST | `/locations/{locationId}/personalliggare/check-in` | JWT | personalliggare |
+| POST | `/locations/{locationId}/personalliggare/check-out` | JWT | personalliggare |
+| POST | `/locations/{locationId}/personalliggare/corrections` | JWT | personalliggare |
+| GET | `/locations/{locationId}/personalliggare/inspection` | JWT | personalliggare |
+| GET | `/locations/{locationId}/personalliggare/export` | JWT | personalliggare |
+| GET | `/tenant/personalliggare/persons` | JWT | personalliggare |
+| PUT | `/tenant/personalliggare/persons/{personId}` | JWT | personalliggare |
+| POST | `/locations/{locationId}/personalliggare/code/lookup` | JWT | personalliggare |
+| POST | `/locations/{locationId}/personalliggare/code/register` | JWT | personalliggare |
+| PUT | `/tenant/personalliggare/persons/{personId}/code` | JWT | personalliggare |
+| DELETE | `/tenant/personalliggare/persons/{personId}/code` | JWT | personalliggare |
+| PUT | `/locations/{locationId}/personalliggare/me/code` | JWT | personalliggare |
+| DELETE | `/locations/{locationId}/personalliggare/me/code` | JWT | personalliggare |
+| GET | `/platform/tenants/{tenantId}/personalliggare/export` | JWT (operator) | platform-tenants |
+| GET | `/tenant/phone-agent` | JWT | phone-agent |
+| PUT | `/tenant/phone-agent/config` | JWT | phone-agent |
+| GET | `/locations/{locationId}/phone-agent` | JWT | phone-agent |
+| PUT | `/locations/{locationId}/phone-agent` | JWT | phone-agent |
+| POST | `/locations/{locationId}/phone-agent/kill-switch` | JWT | phone-agent |
+| POST | `/locations/{locationId}/phone-agent/simulate` | JWT | phone-agent |
+| GET | `/locations/{locationId}/phone-agent/calls` | JWT | phone-agent |
+| GET | `/locations/{locationId}/phone-agent/calls/{callId}` | JWT | phone-agent |
+| DELETE | `/locations/{locationId}/phone-agent/calls/{callId}/recording` | JWT | phone-agent |
+| GET | `/locations/{locationId}/phone-agent/callbacks` | JWT | phone-agent |
+| POST | `/locations/{locationId}/phone-agent/callbacks/{callbackId}/close` | JWT | phone-agent |
+| GET | `/locations/{locationId}/phone-agent/reservations/{reservationId}/call` | JWT | phone-agent |
+| POST | `/locations/{locationId}/phone-agent/setup` | JWT | phone-agent |
+| GET | `/platform/tenants/{tenantId}/phone-agent` | JWT (operator) | platform-tenants |
+| PUT | `/platform/tenants/{tenantId}/phone-agent` | JWT (operator) | platform-tenants |
+| GET | `/platform/phone-agent/settings` | JWT (operator) | platform-tenants |
+| PUT | `/platform/phone-agent/settings` | JWT (operator) | platform-tenants |
 | GET | `/locations/{locationId}/print` | JWT | print-jobs |
 | GET | `/locations/{locationId}/print/{proxy+}` | JWT | print-jobs |
 | POST | `/locations/{locationId}/print/{proxy+}` | JWT | print-jobs |
@@ -251,50 +369,20 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | GET | `/print/cloudprnt/{deviceId}` | NONE | print-device |
 | DELETE | `/print/cloudprnt/{deviceId}` | NONE | print-device |
 | POST | `/print/epson/{deviceId}` | NONE | print-device |
-| GET | `/platform/support/reports` | JWT (operator) | support-reports |
-| POST | `/platform/support/reports/{reportId}/handled` | JWT (operator) | support-reports |
-| GET | `/locations/{locationId}/table-orders` | JWT | table-order |
-| POST | `/locations/{locationId}/table-orders` | JWT | table-order |
-| GET | `/locations/{locationId}/table-orders/{proxy+}` | JWT | table-order |
-| POST | `/locations/{locationId}/table-orders/{proxy+}` | JWT | table-order |
-| PATCH | `/locations/{locationId}/table-orders/{proxy+}` | JWT | table-order |
-| GET | `/tenant/gift-cards/settings` | JWT | gift-cards |
-| PUT | `/tenant/gift-cards/settings` | JWT | gift-cards |
-| GET | `/tenant/gift-cards` | JWT | gift-cards |
-| GET | `/tenant/google-business/connection` | JWT | google-business |
-| POST | `/tenant/google-business/connection/start` | JWT | google-business |
-| POST | `/tenant/google-business/connection/callback` | JWT | google-business |
-| DELETE | `/tenant/google-business/connection` | JWT | google-business |
-| GET | `/tenant/google-business/locations` | JWT | google-business |
-| GET | `/tenant/guests` | JWT | guest-crm |
-| POST | `/tenant/guests/search` | JWT | guest-crm |
-| GET | `/tenant/guest-segments` | JWT | guest-crm |
-| POST | `/tenant/guests/rebuild` | JWT | guest-crm |
-| GET | `/tenant/help-assistant` | JWT | help-assistant |
-| POST | `/tenant/help-assistant/answers` | JWT | help-assistant |
-| GET | `/tenant/meta-ads/connection` | JWT | meta-ads |
-| POST | `/tenant/meta-ads/connection/start` | JWT | meta-ads |
-| POST | `/tenant/meta-ads/connection/callback` | JWT | meta-ads |
-| GET | `/tenant/meta-ads/assets` | JWT | meta-ads |
-| PUT | `/tenant/meta-ads/connection` | JWT | meta-ads |
-| DELETE | `/tenant/meta-ads/connection` | JWT | meta-ads |
-| GET | `/platform/meta-ads/settings` | JWT (operator) | platform-tenants |
-| PUT | `/platform/meta-ads/settings` | JWT (operator) | platform-tenants |
-| GET | `/tenant/personalliggare/persons` | JWT | personalliggare |
-| PUT | `/tenant/personalliggare/persons/{personId}/code` | JWT | personalliggare |
-| DELETE | `/tenant/personalliggare/persons/{personId}/code` | JWT | personalliggare |
-| POST | `/locations/{locationId}/personalliggare/code/lookup` | JWT | personalliggare |
-| POST | `/locations/{locationId}/personalliggare/code/register` | JWT | personalliggare |
-| PUT | `/locations/{locationId}/personalliggare/me/code` | JWT | personalliggare |
-| DELETE | `/locations/{locationId}/personalliggare/me/code` | JWT | personalliggare |
-| GET | `/tenant/phone-agent` | JWT | phone-agent |
-| PUT | `/tenant/phone-agent/config` | JWT | phone-agent |
-| GET | `/platform/phone-agent/settings` | JWT (operator) | platform-tenants |
-| PUT | `/platform/phone-agent/settings` | JWT (operator) | platform-tenants |
+| GET | `/privacy/notice` | JWT | guest-privacy |
+| PUT | `/privacy/notice` | JWT | guest-privacy |
+| DELETE | `/privacy/notice` | JWT | guest-privacy |
+| GET | `/privacy/consents` | JWT | guest-privacy |
+| POST | `/privacy/consents/withdraw` | JWT | guest-privacy |
+| GET | `/privacy/guests` | JWT | guest-privacy |
+| POST | `/privacy/guests/erase` | JWT | guest-privacy |
+| GET | `/m/w/{token}` | NONE | marketing-public |
+| POST | `/m/w/{token}` | NONE | marketing-public |
 | GET | `/tenant/site-builder` | JWT | site-builder |
 | PUT | `/tenant/site-builder/draft` | JWT | site-builder |
 | POST | `/tenant/site-builder/preview-links` | JWT | site-builder |
 | POST | `/tenant/site-builder/publish` | JWT | site-builder |
+| GET | `/tenant/site-builder/publish/{publishId}` | JWT | site-builder |
 | GET | `/tenant/site-builder/versions` | JWT | site-builder |
 | POST | `/tenant/site-builder/rollback` | JWT | site-builder |
 | POST | `/public/site-builder/preview` | NONE | site-builder |
@@ -302,13 +390,37 @@ from the OPERATOR user pool with the `platform/admin` scope, validated by the
 | GET | `/tenant/social-posts` | JWT | social-posting |
 | POST | `/tenant/social-posts` | JWT | social-posting |
 | POST | `/tenant/social-posts/drafts` | JWT | social-posting |
+| GET | `/tenant/social-posts/{postId}` | JWT | social-posting |
+| PUT | `/tenant/social-posts/{postId}` | JWT | social-posting |
+| POST | `/tenant/social-posts/{postId}/schedule` | JWT | social-posting |
+| POST | `/tenant/social-posts/{postId}/cancel` | JWT | social-posting |
+| DELETE | `/tenant/social-posts/{postId}` | JWT | social-posting |
+| GET | `/platform/support/reports` | JWT (operator) | support-reports |
+| POST | `/platform/support/reports/{reportId}/handled` | JWT (operator) | support-reports |
 | POST | `/tenant/support/reports` | JWT | support-reports |
+| GET | `/locations/{locationId}/table-orders` | JWT | table-order |
+| POST | `/locations/{locationId}/table-orders` | JWT | table-order |
+| GET | `/locations/{locationId}/table-orders/{proxy+}` | JWT | table-order |
+| POST | `/locations/{locationId}/table-orders/{proxy+}` | JWT | table-order |
+| PATCH | `/locations/{locationId}/table-orders/{proxy+}` | JWT | table-order |
 | GET | `/tenant/setup` | JWT | tenant-setup |
 | PUT | `/tenant/setup/skips` | JWT | tenant-setup |
 | GET | `/me/backdrops` | JWT | user-backdrop |
 | POST | `/me/backdrops/upload` | JWT | user-backdrop |
+| POST | `/me/backdrops/{id}/complete` | JWT | user-backdrop |
 | PUT | `/me/backdrops/selected` | JWT | user-backdrop |
+| DELETE | `/me/backdrops/{id}` | JWT | user-backdrop |
 | GET | `/me/avatar` | JWT | user-backdrop |
 | POST | `/me/avatar/upload` | JWT | user-backdrop |
 | POST | `/me/avatar/complete` | JWT | user-backdrop |
 | DELETE | `/me/avatar` | JWT | user-backdrop |
+| GET | `/locations/{locationId}/waitlist` | JWT | waitlist |
+| POST | `/locations/{locationId}/waitlist` | JWT | waitlist |
+| POST | `/locations/{locationId}/waitlist/{entryId}/offer` | JWT | waitlist |
+| POST | `/locations/{locationId}/waitlist/{entryId}/seat` | JWT | waitlist |
+| POST | `/locations/{locationId}/waitlist/{entryId}/remove` | JWT | waitlist |
+| PUT | `/locations/{locationId}/waitlist/settings` | JWT | waitlist |
+| POST | `/public/locations/{locationId}/waitlist` | NONE | waitlist |
+| GET | `/public/waitlist/{token}` | NONE | waitlist |
+| POST | `/public/waitlist/{token}/accept` | NONE | waitlist |
+| POST | `/public/waitlist/{token}/leave` | NONE | waitlist |

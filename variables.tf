@@ -541,3 +541,14 @@ variable "dev_twin_stripe_account_id" {
     error_message = "dev_twin_stripe_account_id is dev only (the shared Stripe sandbox account); prod restaurants onboard their own live account."
   }
 }
+
+variable "lambda_concurrency_quota" {
+  type        = number
+  description = "This account's Lambda concurrent executions quota (Service Quotas, L-B99A9384). Read it there, do not guess: the concurrency alarm fires at 70% of it."
+  sensitive   = false
+
+  validation {
+    condition     = var.lambda_concurrency_quota >= 10
+    error_message = "lambda_concurrency_quota must be the account's quota, at least 10."
+  }
+}

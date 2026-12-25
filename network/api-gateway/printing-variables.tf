@@ -23,15 +23,15 @@ variable "print_device_function_name" {
 }
 
 variable "print_device_throttle_rate_limit" {
-  description = "Steady-state requests per second for EACH printer route, all restaurants' printers together (one printer polls about every 5 s, 0.2 rps). Wrong secrets are limited per IP in the handler"
+  description = "Steady-state requests per second for EACH printer route, all restaurants' printers together. 200 covers about 1,000 printers per protocol at one poll per 5 s. Wrong secrets are limited per IP in the handler"
   type        = number
   sensitive   = false
-  default     = 50
+  default     = 200
 }
 
 variable "print_device_throttle_burst_limit" {
   description = "Burst (requests) for each printer route"
   type        = number
   sensitive   = false
-  default     = 100
+  default     = 400
 }

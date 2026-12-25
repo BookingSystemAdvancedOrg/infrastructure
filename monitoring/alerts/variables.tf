@@ -34,6 +34,22 @@ variable "replay_interval_minutes" {
   sensitive   = false
 }
 
+variable "scheduled_jobs" {
+  description = "Scheduled jobs (root scheduled-job-alarms.tf) - alarmed when it has no invocation in silent_after's periods (seconds) in a row; null = no schedule, no alarm. Required, so a new job cannot forget it"
+  type = map(object({
+    function_name = string
+    silent_after  = object({ period = number, evaluation = number })
+  }))
+  sensitive = false
+  default   = {}
+}
+
+variable "lambda_concurrency_quota" {
+  description = "The account's Lambda concurrent executions quota - alarmed at 70%"
+  type        = number
+  sensitive   = false
+}
+
 variable "sms_monthly_spend_limit_usd" {
   description = "Account-wide monthly SMS spend limit in USD (aws_sns_sms_preferences) - can't exceed the account's SMS quota; alarmed at 80%. null = the account's SMS settings aren't managed here"
   type        = number
@@ -67,6 +83,31 @@ variable "api_name" {
   description = "Name of the HTTP API, for the alarm texts"
   type        = string
   sensitive   = false
+}
+
+variable "api_access_log_group_name" {
+  description = "Log group of the HTTP API's access log (network/api-gateway)"
+  type        = string
+  sensitive   = false
+}
+
+variable "critical_route_keys" {
+  description = "Route keys whose 5xx alarm on their own (network/api-gateway critical_route_keys)"
+  type        = list(string)
+  sensitive   = false
+}
+
+variable "detailed_metric_route_keys" {
+  description = "Route keys with their own metrics whose 4xx together are alarmed (network/api-gateway)"
+  type        = list(string)
+  sensitive   = false
+}
+
+variable "api_4xx_threshold" {
+  description = "4xx answers in 5 minutes on those routes together that alarm. The whole API's busiest 15 minutes in the two weeks before 2026-12-25 had 125 in prod"
+  type        = number
+  sensitive   = false
+  default     = 1500
 }
 
 variable "api_endpoint" {

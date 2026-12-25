@@ -240,3 +240,7 @@ site_translate_global_chars_per_30d = 5000000
 # invoice summaries only, defined in the aws-accounts repo).
 aws_invoice_account_id = "388343452097"
 aws_invoice_role_arn   = "arn:aws:iam::388343452097:role/booqy-invoice-reader"
+
+# Lambda concurrent executions of this account (Service Quotas, read
+# 2026-12-25; 10 of them are reserved). Update it when AWS raises the quota.
+lambda_concurrency_quota = 1001

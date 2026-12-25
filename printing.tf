@@ -30,6 +30,7 @@ module "printing" {
   request_guard_table_arn  = module.request_guard.table_arn
   # The printer polls API Gateway directly (TLS 1.2, no CloudFront): the
   # admin shows this plus /<deviceId> as the CloudPRNT server URL.
-  print_server_url = "${module.api_gateway.api_base_url}/print/cloudprnt"
-  alert_topic_arn  = module.alerts.topic_arn
+  print_server_url        = "${module.api_gateway.api_base_url}/print/cloudprnt"
+  print_device_rate_limit = module.api_gateway.print_device_rate_limit
+  alert_topic_arn         = module.alerts.topic_arn
 }

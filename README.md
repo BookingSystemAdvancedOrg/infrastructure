@@ -83,7 +83,7 @@ BooqyCustomers/site-template `docs/DATA-RULES.md`). Nothing in prod changes:
 - `security/iam/` - one least-privilege role module per Lambda + the GitHub OIDC deploy roles for the app repos
 - `security/secrets/` - Secrets Manager secrets (platform Stripe key; catering: signing provider, magic-link key)
 - `security/iam/tenant-context/` - the shared read policy every tenant-aware Lambda gets
-- `network/` - API Gateway (see `network/api-gateway/ROUTES.md`, generated - run `generate_routes.py` after route changes), CloudFront, SES; `platform-domain/` = Route 53 zone, multi-tenant distribution, SES domain (only when `platform_domain` is set)
+- `network/` - API Gateway (see `network/api-gateway/ROUTES.md` and `routes.json`, generated - run `generate_routes.py` after route changes), CloudFront, SES; `platform-domain/` = Route 53 zone, multi-tenant distribution, SES domain (only when `platform_domain` is set)
 - `monitoring/` - SNS alert topics + CloudWatch alarms: dead-letter queues and their replay, SES/SMS guardrails, API Gateway and CloudFront front-door alarms, the 5-minute `uptime-check` Lambda
 - `payments/stripe/` - Stripe webhook endpoints as code (per-environment, event lists as variables); `payments/billing/` - the subscription catalog (a Stripe product and monthly price per plan, the VAT rate)
 - `ci/` - placeholder Lambda image + front-ends for bootstrap, `lambda-release.sh` and `smoke-test.sh` (sources of truth for the app repos' copies)

@@ -34,6 +34,43 @@ resource "aws_apigatewayv2_api" "this" {
   }
 }
 
+# One line per request, to see which route failed and why. Never the path,
+# query, address or headers: they can hold a guest's token or personal data.
+locals {
+  access_log_format = {
+    requestId               = "$context.requestId"
+    requestTime             = "$context.requestTime"
+    httpMethod              = "$context.httpMethod"
+    routeKey                = "$context.routeKey"
+    status                  = "$context.status"
+    responseLatency         = "$context.responseLatency"
+    integrationLatency      = "$context.integrationLatency"
+    integrationStatus       = "$context.integrationStatus"
+    integrationErrorMessage = "$context.integrationErrorMessage"
+    errorMessage            = "$context.error.message"
+  }
+
+  # Booking and ordering: two 5xx in 5 minutes on these alarm
+  # (monitoring/alerts). Read from the routes, so a renamed key fails the plan.
+  critical_route_keys = [
+    aws_apigatewayv2_route.create_pending_reservation["POST /locations/{locationId}/reservations"].route_key,
+    aws_apigatewayv2_route.create_pending_reservation["POST /locations/{locationId}/holds"].route_key,
+    aws_apigatewayv2_route.payment_intent.route_key,
+    aws_apigatewayv2_route.get_availability.route_key,
+    aws_apigatewayv2_route.get_reservation["GET /locations/{locationId}/reservations"].route_key,
+    aws_apigatewayv2_route.manage_order_collection["GET"].route_key,
+  ]
+}
+
+resource "aws_cloudwatch_log_group" "access" {
+  name              = "/aws/apigateway/${local.api_name}"
+  retention_in_days = 14
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
 # HTTP APIs need at least one stage to actually be invocable.
 # auto_deploy means route/integration changes go live without a separate
 # "create deployment" step - the appropriate choice here since this whole
@@ -42,6 +79,11 @@ resource "aws_apigatewayv2_stage" "this" {
   api_id      = aws_apigatewayv2_api.this.id
   name        = "$default"
   auto_deploy = true
+
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.access.arn
+    format          = jsonencode(local.access_log_format)
+  }
 
   # Throttling (steady requests per second / burst): a ceiling on how hard
   # anyone can push the API - and through it Lambda, DynamoDB and the
@@ -58,9 +100,10 @@ resource "aws_apigatewayv2_stage" "this" {
   }
 
   route_settings {
-    route_key              = "POST /locations/{locationId}/reservations"
-    throttling_rate_limit  = var.booking_throttle_rate_limit
-    throttling_burst_limit = var.booking_throttle_burst_limit
+    route_key                = "POST /locations/{locationId}/reservations"
+    throttling_rate_limit    = var.booking_throttle_rate_limit
+    throttling_burst_limit   = var.booking_throttle_burst_limit
+    detailed_metrics_enabled = true
   }
 
   # Table holds block tables for 15 minutes each: same low limit.
@@ -80,9 +123,10 @@ resource "aws_apigatewayv2_stage" "this" {
   # The public order form: same low limit as online booking (each order
   # also creates a Stripe Checkout Session).
   route_settings {
-    route_key              = "POST /order"
-    throttling_rate_limit  = var.booking_throttle_rate_limit
-    throttling_burst_limit = var.booking_throttle_burst_limit
+    route_key                = "POST /order"
+    throttling_rate_limit    = var.booking_throttle_rate_limit
+    throttling_burst_limit   = var.booking_throttle_burst_limit
+    detailed_metrics_enabled = true
   }
 
   # The public catering request form.
@@ -121,8 +165,24 @@ resource "aws_apigatewayv2_stage" "this" {
     throttling_burst_limit = var.booking_throttle_burst_limit
   }
 
-  # Staff login, refresh and password reset: the low limit, so a flood can't
-  # use up the user pool's account-wide Cognito sign-in quota.
+  # Staff login and token refresh each have their own limit, so a flood on one
+  # auth route can't stop the others. Both count against Cognito's
+  # account-wide UserAuthentication quota (see the variables).
+  route_settings {
+    route_key                = aws_apigatewayv2_route.manage_auth_login.route_key
+    throttling_rate_limit    = var.login_throttle_rate_limit
+    throttling_burst_limit   = var.login_throttle_rate_limit * 2
+    detailed_metrics_enabled = true
+  }
+
+  route_settings {
+    route_key                = aws_apigatewayv2_route.manage_auth_refresh.route_key
+    throttling_rate_limit    = var.refresh_throttle_rate_limit
+    throttling_burst_limit   = var.refresh_throttle_rate_limit * 2
+    detailed_metrics_enabled = true
+  }
+
+  # The rest of /auth (challenge, logout, password reset): the low limit.
   route_settings {
     route_key              = "POST /auth/{proxy+}"
     throttling_rate_limit  = var.booking_throttle_rate_limit
@@ -892,6 +952,22 @@ resource "aws_apigatewayv2_route" "manage_auth" {
 
   api_id             = aws_apigatewayv2_api.this.id
   route_key          = "${each.value} /auth/{proxy+}"
+  target             = "integrations/${aws_apigatewayv2_integration.manage_auth.id}"
+  authorization_type = "NONE"
+}
+
+# Routes of their own only for their limits (the stage above); the function is
+# the same and reads the route key (manage-auth, _EXPLICIT_ROUTES).
+resource "aws_apigatewayv2_route" "manage_auth_login" {
+  api_id             = aws_apigatewayv2_api.this.id
+  route_key          = "POST /auth/login"
+  target             = "integrations/${aws_apigatewayv2_integration.manage_auth.id}"
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "manage_auth_refresh" {
+  api_id             = aws_apigatewayv2_api.this.id
+  route_key          = "POST /auth/refresh"
   target             = "integrations/${aws_apigatewayv2_integration.manage_auth.id}"
   authorization_type = "NONE"
 }
