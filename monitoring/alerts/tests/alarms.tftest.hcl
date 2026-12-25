@@ -15,6 +15,7 @@ variables {
   replay_function_name        = "dev-dlq-replay"
   replay_interval_minutes     = 15
   sms_monthly_spend_limit_usd = 50
+  lambda_concurrency_quota    = 1000
   api_id                      = "api1"
   api_name                    = "dev-api"
   api_endpoint                = "https://api.example.se"
@@ -171,5 +172,24 @@ run "no_test_restaurant_no_double_check" {
   assert {
     condition     = toset(keys(output.uptime_checks)) == toset(["customer-site", "admin-app", "site-config"])
     error_message = "customer-site already loads the public distribution"
+  }
+}
+
+run "the_concurrency_alarm_follows_the_quota" {
+  command = plan
+
+  variables {
+    lambda_concurrency_quota = 2000
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.lambda_concurrency.threshold == 1400
+      && aws_cloudwatch_metric_alarm.lambda_concurrency.metric_name == "ClaimedAccountConcurrency"
+      && aws_cloudwatch_metric_alarm.lambda_concurrency.dimensions == null
+      && aws_cloudwatch_metric_alarm.lambda_concurrency.datapoints_to_alarm == 3
+      && aws_cloudwatch_metric_alarm.lambda_concurrency.evaluation_periods == 5
+    )
+    error_message = "The alarm must fire at 70% of the account's quota"
   }
 }

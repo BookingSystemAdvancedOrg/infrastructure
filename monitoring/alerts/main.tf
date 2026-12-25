@@ -386,3 +386,27 @@ resource "aws_cloudwatch_metric_alarm" "ses_complaint_rate" {
     Environment = var.environment
   }
 }
+
+# Every function in the account shares one pool: when it is used up, bookings,
+# logins and webhooks are throttled together. Claimed = running outside
+# reservations plus everything reserved.
+resource "aws_cloudwatch_metric_alarm" "lambda_concurrency" {
+  alarm_name        = "${local.prefix}lambda-concurrency"
+  alarm_description = "Lambda has used more than 70% of the account's ${var.lambda_concurrency_quota} concurrent executions for 3 of the last 5 minutes. At 100% every function is throttled. Find the function with the most ConcurrentExecutions (CloudWatch, AWS/Lambda, by function name) and check why it runs that much. If the traffic is real, ask AWS for a higher quota (Service Quotas, Lambda, Concurrent executions), then raise lambda_concurrency_quota in the environment's tfvars."
+  namespace         = "AWS/Lambda"
+  metric_name       = "ClaimedAccountConcurrency"
+
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 3
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = var.lambda_concurrency_quota * 0.7
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}

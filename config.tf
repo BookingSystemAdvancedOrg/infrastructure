@@ -2137,6 +2137,8 @@ module "alerts" {
   replay_interval_minutes = var.dlq_replay_interval_minutes
   scheduled_jobs          = local.scheduled_jobs
 
+  lambda_concurrency_quota = var.lambda_concurrency_quota
+
   sms_monthly_spend_limit_usd        = var.sms_monthly_spend_limit_usd
   sms_delivery_logging               = var.sms_delivery_logging
   sms_delivery_success_sampling_rate = var.sms_delivery_success_sampling_rate
