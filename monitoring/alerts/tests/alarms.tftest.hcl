@@ -24,6 +24,20 @@ variables {
   smoke_test_host             = "anar.example.se"
   api_access_log_group_name   = "/aws/apigateway/dev-api"
   critical_route_keys         = ["POST /order", "GET /locations/{locationId}/orders"]
+  detailed_metric_route_keys  = ["POST /auth/login", "POST /order"]
+}
+
+run "a_flood_of_refused_requests_alarms" {
+  command = plan
+
+  assert {
+    condition = (
+      toset([for q in aws_cloudwatch_metric_alarm.api_4xx.metric_query : "${q.metric[0].metric_name} ${q.metric[0].dimensions.Method} ${q.metric[0].dimensions.Resource}" if q.return_data != true]) == toset(["4xx POST /auth/login", "4xx POST /order"])
+      && one([for q in aws_cloudwatch_metric_alarm.api_4xx.metric_query : q.expression if q.return_data == true]) == "SUM(METRICS())"
+      && aws_cloudwatch_metric_alarm.api_4xx.threshold == 1500
+    )
+    error_message = "The 4xx of every route with its own metrics must count"
+  }
 }
 
 run "a_failing_booking_or_order_route_alarms" {

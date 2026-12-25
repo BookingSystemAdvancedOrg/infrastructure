@@ -91,6 +91,19 @@ variable "critical_route_keys" {
   sensitive   = false
 }
 
+variable "detailed_metric_route_keys" {
+  description = "Route keys with their own metrics whose 4xx together are alarmed (network/api-gateway)"
+  type        = list(string)
+  sensitive   = false
+}
+
+variable "api_4xx_threshold" {
+  description = "4xx answers in 5 minutes on those routes together that alarm. The whole API's busiest 15 minutes in the two weeks before 2026-12-25 had 125 in prod"
+  type        = number
+  sensitive   = false
+  default     = 1500
+}
+
 variable "api_endpoint" {
   description = "Base invoke URL of the HTTP API - the uptime check calls <api_endpoint>/site-config"
   type        = string

@@ -140,3 +140,39 @@ run "the_critical_routes_exist" {
     error_message = "Booking and ordering must be watched"
   }
 }
+
+run "login_and_refresh_have_their_own_limits" {
+  command = plan
+
+  assert {
+    condition = { for r in aws_apigatewayv2_stage.this.route_settings : r.route_key => [r.throttling_rate_limit, r.throttling_burst_limit] if startswith(r.route_key, "POST /auth/") } == {
+      "POST /auth/login"    = [30, 60]
+      "POST /auth/refresh"  = [80, 160]
+      "POST /auth/{proxy+}" = [50, 100]
+    }
+    error_message = "A flood on one auth route must not stop the others"
+  }
+
+  assert {
+    condition = (
+      aws_apigatewayv2_route.manage_auth_login.route_key == "POST /auth/login"
+      && aws_apigatewayv2_route.manage_auth_refresh.route_key == "POST /auth/refresh"
+    )
+    error_message = "Limits need routes of their own"
+  }
+
+  assert {
+    condition     = toset(output.detailed_metric_route_keys) == toset(["POST /auth/login", "POST /auth/refresh", "POST /order", "POST /locations/{locationId}/reservations"])
+    error_message = "Login, refresh, booking and ordering need their own metrics"
+  }
+}
+
+run "login_and_refresh_stay_below_the_cognito_quota" {
+  command = plan
+
+  variables {
+    refresh_throttle_rate_limit = 100
+  }
+
+  expect_failures = [var.refresh_throttle_rate_limit]
+}

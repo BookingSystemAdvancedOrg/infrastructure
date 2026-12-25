@@ -2149,8 +2149,9 @@ module "alerts" {
   api_name     = module.api_gateway.api_name
   api_endpoint = module.api_gateway.api_endpoint
   # Per-route failures, from the API's access log.
-  api_access_log_group_name = module.api_gateway.access_log_group_name
-  critical_route_keys       = module.api_gateway.critical_route_keys
+  api_access_log_group_name  = module.api_gateway.access_log_group_name
+  critical_route_keys        = module.api_gateway.critical_route_keys
+  detailed_metric_route_keys = module.api_gateway.detailed_metric_route_keys
   cloudfront_distributions = merge(
     {
       admin    = module.cloudfront_private.distribution_id

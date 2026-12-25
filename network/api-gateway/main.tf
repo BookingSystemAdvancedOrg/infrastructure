@@ -100,9 +100,10 @@ resource "aws_apigatewayv2_stage" "this" {
   }
 
   route_settings {
-    route_key              = "POST /locations/{locationId}/reservations"
-    throttling_rate_limit  = var.booking_throttle_rate_limit
-    throttling_burst_limit = var.booking_throttle_burst_limit
+    route_key                = "POST /locations/{locationId}/reservations"
+    throttling_rate_limit    = var.booking_throttle_rate_limit
+    throttling_burst_limit   = var.booking_throttle_burst_limit
+    detailed_metrics_enabled = true
   }
 
   # Table holds block tables for 15 minutes each: same low limit.
@@ -122,9 +123,10 @@ resource "aws_apigatewayv2_stage" "this" {
   # The public order form: same low limit as online booking (each order
   # also creates a Stripe Checkout Session).
   route_settings {
-    route_key              = "POST /order"
-    throttling_rate_limit  = var.booking_throttle_rate_limit
-    throttling_burst_limit = var.booking_throttle_burst_limit
+    route_key                = "POST /order"
+    throttling_rate_limit    = var.booking_throttle_rate_limit
+    throttling_burst_limit   = var.booking_throttle_burst_limit
+    detailed_metrics_enabled = true
   }
 
   # The public catering request form.
@@ -163,8 +165,24 @@ resource "aws_apigatewayv2_stage" "this" {
     throttling_burst_limit = var.booking_throttle_burst_limit
   }
 
-  # Staff login, refresh and password reset: the low limit, so a flood can't
-  # use up the user pool's account-wide Cognito sign-in quota.
+  # Staff login and token refresh each have their own limit, so a flood on one
+  # auth route can't stop the others. Both count against Cognito's
+  # account-wide UserAuthentication quota (see the variables).
+  route_settings {
+    route_key                = aws_apigatewayv2_route.manage_auth_login.route_key
+    throttling_rate_limit    = var.login_throttle_rate_limit
+    throttling_burst_limit   = var.login_throttle_rate_limit * 2
+    detailed_metrics_enabled = true
+  }
+
+  route_settings {
+    route_key                = aws_apigatewayv2_route.manage_auth_refresh.route_key
+    throttling_rate_limit    = var.refresh_throttle_rate_limit
+    throttling_burst_limit   = var.refresh_throttle_rate_limit * 2
+    detailed_metrics_enabled = true
+  }
+
+  # The rest of /auth (challenge, logout, password reset): the low limit.
   route_settings {
     route_key              = "POST /auth/{proxy+}"
     throttling_rate_limit  = var.booking_throttle_rate_limit
@@ -934,6 +952,22 @@ resource "aws_apigatewayv2_route" "manage_auth" {
 
   api_id             = aws_apigatewayv2_api.this.id
   route_key          = "${each.value} /auth/{proxy+}"
+  target             = "integrations/${aws_apigatewayv2_integration.manage_auth.id}"
+  authorization_type = "NONE"
+}
+
+# Routes of their own only for their limits (the stage above); the function is
+# the same and reads the route key (manage-auth, _EXPLICIT_ROUTES).
+resource "aws_apigatewayv2_route" "manage_auth_login" {
+  api_id             = aws_apigatewayv2_api.this.id
+  route_key          = "POST /auth/login"
+  target             = "integrations/${aws_apigatewayv2_integration.manage_auth.id}"
+  authorization_type = "NONE"
+}
+
+resource "aws_apigatewayv2_route" "manage_auth_refresh" {
+  api_id             = aws_apigatewayv2_api.this.id
+  route_key          = "POST /auth/refresh"
   target             = "integrations/${aws_apigatewayv2_integration.manage_auth.id}"
   authorization_type = "NONE"
 }

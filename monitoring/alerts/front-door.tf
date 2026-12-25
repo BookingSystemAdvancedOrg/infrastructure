@@ -104,6 +104,49 @@ resource "aws_cloudwatch_query_definition" "errors_by_route" {
   EOT
 }
 
+# Sign-in, refresh, booking and ordering refuse far more than guests and staff
+# cause by mistake: a script, or a limit that is too low. Route metrics exist
+# only for routes with detailed_metrics_enabled (network/api-gateway).
+resource "aws_cloudwatch_metric_alarm" "api_4xx" {
+  alarm_name          = "${local.prefix}api-4xx-flood"
+  alarm_description   = "Login, token refresh, booking and ordering together answered 4xx at least ${var.api_4xx_threshold} times in 5 minutes. Run the saved Logs Insights query '${aws_cloudwatch_query_definition.errors_by_route.name}' to see the route and status. 429: the route's limit is full and real users are refused too; if the traffic is real, raise that limit in network/api-gateway/variables.tf (login and refresh stay below Cognito's quota). 400, 401, 403 or 409: a script or a broken release; check that function's log, and roll back if it started with a release (docs/RELEASES.md)."
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = var.api_4xx_threshold
+  evaluation_periods  = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+
+  metric_query {
+    id          = "refused"
+    expression  = "SUM(METRICS())"
+    label       = "4xx"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = var.detailed_metric_route_keys
+    content {
+      id = "r${metric_query.key}"
+      metric {
+        namespace   = "AWS/ApiGateway"
+        metric_name = "4xx"
+        period      = 300
+        stat        = "Sum"
+        dimensions = {
+          ApiId    = var.api_id
+          Stage    = "$default"
+          Method   = split(" ", metric_query.value)[0]
+          Resource = split(" ", metric_query.value)[1]
+        }
+      }
+    }
+  }
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
 # p99 over 5 minutes: cold starts of the container-image Lambdas are a few
 # seconds, so the threshold sits above them and two of three periods must
 # breach - a release that doubled every response time, not a single cold
