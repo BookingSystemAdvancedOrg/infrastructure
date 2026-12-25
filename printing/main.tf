@@ -10,7 +10,8 @@
 # bootstraps images from them) and the API routes
 # (network/api-gateway/printing-routes.tf).
 #
-#   print-jobs    order stream (paid -> auto job, cancelled -> "MAKULERAD"),
+#   print-jobs    order stream (paid -> auto job, cancelled -> "MAKULERAD",
+#                 completed -> open kitchen tickets closed),
 #                 sweep every 5 minutes (stuck/failed metrics), admin API
 #                 /locations/{locationId}/print[/...] (JWT)
 #   print-device  the printer: POST|GET|DELETE /print/cloudprnt/{deviceId}
@@ -214,7 +215,7 @@ resource "aws_lambda_alias" "live" {
   }
 }
 
-# --- order stream: paid -> auto job, cancelled -> cancellation slip --------------------------
+# --- order stream: paid -> auto job, cancelled -> slip, completed -> close --------------------------
 
 # One of four readers of the order stream (notification, marketing-sync,
 # print-jobs, guest-crm-sync). AWS advises at most two readers per shard; the
@@ -267,6 +268,16 @@ resource "aws_lambda_event_source_mapping" "orders" {
             status   = { S = ["preparing", "ready", "completed"] }
             pickupAt = { S = [{ exists = true }] }
           }
+        }
+      })
+    }
+    # Collected: tickets the kitchen never marked ready are closed.
+    filter {
+      pattern = jsonencode({
+        eventName = ["MODIFY"]
+        dynamodb = {
+          OldImage = { status = { S = [{ "anything-but" = ["completed"] }] } }
+          NewImage = { status = { S = ["completed"] } }
         }
       })
     }
