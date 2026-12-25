@@ -23,7 +23,9 @@ variables {
     "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-order",
     "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-catering-requests",
   ]
-  catering_history_table_arn = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-catering-request-history"
+  catering_history_table_arn    = "arn:aws:dynamodb:eu-north-1:123456789012:table/dev-catering-request-history"
+  catering_documents_bucket_arn = "arn:aws:s3:::dev-catering-documents"
+  stripe_secret_arn             = "arn:aws:secretsmanager:eu-north-1:123456789012:secret:dev/platform/stripe"
 }
 
 run "erasure_may_update_the_catering_history" {
@@ -35,5 +37,19 @@ run "erasure_may_update_the_catering_history" {
       if contains(flatten([s.Resource]), var.catering_history_table_arn)
     ] == [["dynamodb:Query", "dynamodb:UpdateItem"]]
     error_message = "guest-privacy must have exactly Query and UpdateItem on the catering history table"
+  }
+}
+
+run "erasure_may_read_the_platform_stripe_key_and_no_other_secret" {
+  command = plan
+
+  assert {
+    condition = jsondecode(aws_iam_role_policy.stripe_secret.policy).Statement == [{
+      Sid      = "ReadPlatformStripeKey"
+      Effect   = "Allow"
+      Action   = "secretsmanager:GetSecretValue"
+      Resource = var.stripe_secret_arn
+    }]
+    error_message = "guest-privacy must read exactly the platform Stripe secret"
   }
 }

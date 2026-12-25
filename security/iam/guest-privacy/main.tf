@@ -124,6 +124,25 @@ resource "aws_iam_role_policy" "offer_files" {
   })
 }
 
+# Platform Stripe key: an erasure deletes the Stripe Customer a card guarantee
+# made on the restaurant's connected account (name, e-mail, phone, card).
+resource "aws_iam_role_policy" "stripe_secret" {
+  name = "platform-stripe-secret"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadPlatformStripeKey"
+        Effect   = "Allow"
+        Action   = "secretsmanager:GetSecretValue"
+        Resource = var.stripe_secret_arn
+      }
+    ]
+  })
+}
+
 resource "aws_iam_role_policy" "logs" {
   name = "cloudwatch-logs"
   role = aws_iam_role.this.id
