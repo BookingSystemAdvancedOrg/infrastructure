@@ -83,3 +83,8 @@ variable "alert_topic_arn" {
   description = "SNS topic for alarms (monitoring/alerts)"
   type        = string
 }
+
+variable "print_device_rate_limit" {
+  description = "Requests per second API Gateway lets through per printer route (network/api-gateway print_device_throttle_rate_limit) - alarmed at 70%"
+  type        = number
+}

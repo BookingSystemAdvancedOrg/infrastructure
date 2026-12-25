@@ -417,3 +417,27 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
     Environment = var.environment
   }
 }
+
+# Every printer polls every few seconds, so the number of requests grows with
+# the number of printers. API Gateway answers 429 above the limit, without a
+# Lambda error: tickets then print late for every restaurant.
+resource "aws_cloudwatch_metric_alarm" "device_requests" {
+  alarm_name        = "${local.prefix}print-device-near-limit"
+  alarm_description = "Kitchen printers have used more than 70% of their request limit (${var.print_device_rate_limit} per second) for 5 minutes. Raise the printer limit: print_device_throttle_rate_limit in network/api-gateway/printing-variables.tf. Check first that the number of printers grew, and not one printer that polls without pause (print-device logs)."
+  namespace         = "AWS/Lambda"
+  metric_name       = "Invocations"
+  dimensions        = { FunctionName = aws_lambda_function.fn["print-device"].function_name }
+
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 5
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = var.print_device_rate_limit * 60 * 0.7
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
