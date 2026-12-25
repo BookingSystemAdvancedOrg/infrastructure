@@ -17,3 +17,8 @@ output "site_response_headers_policy_id" {
   description = "Security headers policy for restaurant websites, shared with the tenant_sites distribution"
   value       = aws_cloudfront_response_headers_policy.site.id
 }
+
+output "menu_image_cache_function_arn" {
+  description = "CloudFront function that gives menu pictures a year of browser cache"
+  value       = aws_cloudfront_function.menu_image_cache.arn
+}

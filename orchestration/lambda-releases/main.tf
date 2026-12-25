@@ -7,10 +7,11 @@
 #      version (blue) to N, using aws_codedeploy_deployment_config.lambda:
 #        prod - 10% for 5 minutes, then 100%
 #        dev  - all at once (no alarms in dev - see var.rollback_alarms_enabled)
-#   3. prod only: while traffic shifts, CodeDeploy watches the two alarms
-#      below for that function; if either goes into ALARM the alias is moved
-#      back to blue automatically and the release fails. In every
-#      environment a deployment that fails outright is rolled back too.
+#   3. prod only: while traffic shifts, CodeDeploy watches that function's
+#      error alarm and the shared throttle alarm below; if either goes into
+#      ALARM the alias is moved back to blue automatically and the release
+#      fails. In every environment a deployment that fails outright is
+#      rolled back too.
 #   4. the release script emails the outcome (success / rolled back) to the
 #      platform alerts topic
 #
@@ -101,56 +102,60 @@ resource "aws_iam_role_policy_attachment" "codedeploy" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSCodeDeployRoleForLambdaLimited"
 }
 
-# ---------- rollback alarms (per function, on the live alias only) ----------
+# ---------- rollback alarms ----------
 #
-# Both alarms look at the "live" alias (dimension Resource = <fn>:live), so
-# they measure exactly the traffic being shifted. 1-minute periods so they
-# can fire inside the canary window. Missing data (no traffic) counts as
-# healthy - a quiet function is not a broken one.
+# Errors per function, on the "live" alias only (dimension Resource =
+# <fn>:live), so they measure exactly the traffic being shifted: a plain
+# count, or with error_rate_alarm = true a rate (metric math, billed per
+# metric). Throttles are one alarm for the whole account: they mean Lambda
+# concurrency has run out, whichever function hits it first. 1-minute periods
+# so they can fire inside the canary window. Missing data (no traffic) counts
+# as healthy - a quiet function is not a broken one.
 
 resource "aws_cloudwatch_metric_alarm" "error_rate" {
   for_each = local.alarmed_functions
 
-  alarm_name          = "${each.key}-live-error-rate"
-  alarm_description   = "Error rate on ${each.key}:live above ${var.error_rate_threshold_percent}% (with at least ${var.min_errors} errors in a minute). Fails/rolls back a release in progress."
-  comparison_operator = "GreaterThanThreshold"
-  threshold           = var.error_rate_threshold_percent
+  alarm_name          = "${each.key}-live-error-rate" # kept: a new name replaces the alarm
+  alarm_description   = each.value.error_rate_alarm ? "Error rate on ${each.key}:live above ${var.error_rate_threshold_percent}% (with at least ${var.min_errors} errors in a minute). Fails/rolls back a release in progress." : "At least ${var.min_errors} errors in a minute on ${each.key}:live. Fails/rolls back a release in progress."
+  comparison_operator = each.value.error_rate_alarm ? "GreaterThanThreshold" : "GreaterThanOrEqualToThreshold"
+  threshold           = each.value.error_rate_alarm ? var.error_rate_threshold_percent : var.min_errors
   evaluation_periods  = 1
   datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
 
-  metric_query {
-    id          = "rate"
-    expression  = "IF(errors >= ${var.min_errors} AND invocations > 0, 100 * errors / invocations, 0)"
-    label       = "Error rate (%)"
-    return_data = true
+  namespace   = each.value.error_rate_alarm ? null : "AWS/Lambda"
+  metric_name = each.value.error_rate_alarm ? null : "Errors"
+  statistic   = each.value.error_rate_alarm ? null : "Sum"
+  period      = each.value.error_rate_alarm ? null : 60
+  dimensions = each.value.error_rate_alarm ? null : {
+    FunctionName = each.key
+    Resource     = "${each.key}:${each.value.alias_name}"
   }
 
-  metric_query {
-    id = "errors"
-    metric {
-      namespace   = "AWS/Lambda"
-      metric_name = "Errors"
-      period      = 60
-      stat        = "Sum"
-      dimensions = {
-        FunctionName = each.key
-        Resource     = "${each.key}:${each.value.alias_name}"
-      }
+  dynamic "metric_query" {
+    for_each = each.value.error_rate_alarm ? [1] : []
+    content {
+      id          = "rate"
+      expression  = "IF(errors >= ${var.min_errors} AND invocations > 0, 100 * errors / invocations, 0)"
+      label       = "Error rate (%)"
+      return_data = true
     }
   }
 
-  metric_query {
-    id = "invocations"
-    metric {
-      namespace   = "AWS/Lambda"
-      metric_name = "Invocations"
-      period      = 60
-      stat        = "Sum"
-      dimensions = {
-        FunctionName = each.key
-        Resource     = "${each.key}:${each.value.alias_name}"
+  dynamic "metric_query" {
+    for_each = each.value.error_rate_alarm ? { errors = "Errors", invocations = "Invocations" } : {}
+    content {
+      id = metric_query.key
+      metric {
+        namespace   = "AWS/Lambda"
+        metric_name = metric_query.value
+        period      = 60
+        stat        = "Sum"
+        dimensions = {
+          FunctionName = each.key
+          Resource     = "${each.key}:${each.value.alias_name}"
+        }
       }
     }
   }
@@ -160,6 +165,32 @@ resource "aws_cloudwatch_metric_alarm" "error_rate" {
   }
 }
 
+resource "aws_cloudwatch_metric_alarm" "lambda_throttles" {
+  count = var.rollback_alarms_enabled ? 1 : 0
+
+  alarm_name          = "${local.prefix}lambda-throttles"
+  alarm_description   = "Lambda calls are being throttled (account-wide): check which function in the Throttles metric, then the account's concurrency. Fails/rolls back any release in progress."
+  namespace           = "AWS/Lambda"
+  metric_name         = "Throttles"
+  statistic           = "Sum"
+  period              = 60
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = var.throttle_threshold
+  evaluation_periods  = 1
+  datapoints_to_alarm = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# The old per-function throttle alarms, no longer in any deployment group.
+# Kept for one release on purpose: Terraform destroys a removed resource
+# before it updates what used it, so removing them together with the switch
+# would leave the groups pointing at missing alarms. Once this release is
+# applied in prod, delete this block (and its line in tests/alarms.tftest.hcl).
 resource "aws_cloudwatch_metric_alarm" "throttles" {
   for_each = local.alarmed_functions
 
@@ -212,7 +243,7 @@ resource "aws_codedeploy_deployment_group" "this" {
       enabled = true
       alarms = [
         aws_cloudwatch_metric_alarm.error_rate[each.key].alarm_name,
-        aws_cloudwatch_metric_alarm.throttles[each.key].alarm_name,
+        aws_cloudwatch_metric_alarm.lambda_throttles[0].alarm_name,
       ]
     }
   }

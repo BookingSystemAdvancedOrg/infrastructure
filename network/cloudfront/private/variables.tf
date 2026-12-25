@@ -67,3 +67,8 @@ variable "edge_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "menu_image_cache_function_arn" {
+  description = "Viewer-response function for /menu-images/* (network/cloudfront/public)"
+  type        = string
+}

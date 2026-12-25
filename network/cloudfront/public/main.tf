@@ -96,6 +96,18 @@ resource "aws_cloudfront_response_headers_policy" "site" {
   }
 }
 
+# A year in the browser for menu pictures (every upload gets a new key), on all
+# three distributions that serve /menu-images/*. A function, not a response
+# headers policy: this distribution answers a missing picture with index.html
+# and 200, which a policy would also mark immutable.
+resource "aws_cloudfront_function" "menu_image_cache" {
+  name    = "${var.environment == "prod" ? "" : "${var.environment}-"}menu-image-cache"
+  runtime = "cloudfront-js-2.0"
+  comment = "Menu pictures: cache for a year, nosniff"
+  publish = true
+  code    = file("${path.module}/functions/menu-image-cache.js")
+}
+
 resource "aws_cloudfront_distribution" "this" {
   enabled             = true
   is_ipv6_enabled     = true
@@ -128,6 +140,7 @@ resource "aws_cloudfront_distribution" "this" {
     viewer_protocol_policy     = "redirect-to-https"
     cache_policy_id            = "658327ea-f89d-4fab-a63d-7e88639e58f6" # AWS managed "CachingOptimized"
     response_headers_policy_id = aws_cloudfront_response_headers_policy.site.id
+    compress                   = true
   }
 
   # Menu images live under this bucket's objects at the same path they're
@@ -141,6 +154,11 @@ resource "aws_cloudfront_distribution" "this" {
     target_origin_id       = "menu-image"
     viewer_protocol_policy = "redirect-to-https"
     cache_policy_id        = "658327ea-f89d-4fab-a63d-7e88639e58f6" # AWS managed "CachingOptimized"
+
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = aws_cloudfront_function.menu_image_cache.arn
+    }
   }
 
   # This is an SPA with client-side routing - S3 has no object at, say,
