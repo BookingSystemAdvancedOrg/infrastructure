@@ -41,12 +41,6 @@ run "every_group_watches_its_errors_and_the_shared_throttles" {
     error_message = "Every deployment group must list its own error alarm and the shared throttle alarm"
   }
 
-  # Until the groups have been switched in prod (see main.tf).
-  assert {
-    condition     = length(aws_cloudwatch_metric_alarm.throttles) == 2
-    error_message = "The old throttle alarms must outlive the switch of the deployment groups"
-  }
-
   assert {
     condition = (
       aws_cloudwatch_metric_alarm.lambda_throttles[0].metric_name == "Throttles"
