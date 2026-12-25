@@ -1686,6 +1686,7 @@ locals {
     "POST /platform/tenants/{tenantId}/users/{userId}/disable",
     "POST /platform/tenants/{tenantId}/users/{userId}/enable",
     "POST /platform/tenants/{tenantId}/users/{userId}/resend-invite",
+    "POST /platform/tenants/{tenantId}/users/{userId}/reset-two-step",
     "GET /platform/tenants/{tenantId}/locations",
     "POST /platform/tenants/{tenantId}/locations",
     "PATCH /platform/tenants/{tenantId}/locations/{locationId}",

@@ -149,6 +149,8 @@ resource "aws_iam_role_policy" "cognito" {
         # Invite an owner and resend any invite (AdminCreateUser), sign a
         # disabled or removed account out; suspend, resume and offboard.
         # Editing and removing accounts goes through manage-user (users_tab).
+        # AdminSetUserMFAPreference turns two-step login off for someone who
+        # lost the phone (Users tab, "Reset two-step login").
         Sid    = "ManageTenantUsers"
         Effect = "Allow"
         Action = [
@@ -158,6 +160,7 @@ resource "aws_iam_role_policy" "cognito" {
           "cognito-idp:AdminDisableUser",
           "cognito-idp:AdminEnableUser",
           "cognito-idp:AdminUserGlobalSignOut",
+          "cognito-idp:AdminSetUserMFAPreference",
         ]
         Resource = "${var.tenant_user_pool_arn}"
       },

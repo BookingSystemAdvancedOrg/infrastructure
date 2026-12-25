@@ -16,6 +16,10 @@
 #     reset link) and cognito-idp:ConfirmForgotPassword (code + new
 #     password) - both need the emailed code, nothing here sets a password
 #     without it.
+#   - Two-step login (/auth/mfa/*): GetUser, AssociateSoftwareToken,
+#     VerifySoftwareToken and SetUserMFAPreference need no permission here.
+#     Cognito authorizes them with the user's own access token and does not
+#     evaluate IAM policies for them.
 # Plus item updates on the request-guard table: per-IP limits on the
 # forgot/reset password routes.
 #
