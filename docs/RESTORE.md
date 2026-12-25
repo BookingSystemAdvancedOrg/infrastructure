@@ -21,6 +21,9 @@ before they are added: their rows can carry messages, money or guest data.
          --restore-date-time 2026-01-01T12:00:00Z
        aws dynamodb wait table-exists --table-name dev-menu-restore
 
+   The wait gives up after about 8 minutes. A restore can take longer: run the
+   wait again until it returns without an error.
+
 2. Dry run (from `application/`), read the counts per item type:
 
        python scripts/restore-tenant.py --source dev-menu-restore \
@@ -33,7 +36,12 @@ before they are added: their rows can carry messages, money or guest data.
 4. Run again every guest erasure made after the restore point.
 5. Delete the copy: `aws dynamodb delete-table --table-name dev-menu-restore`
 
-For layouts, restore both layout tables to the same restore point.
+For layouts, restore both layout tables to the same restore point. The published
+layout comes back whole or not at all, because a mix of old and new rows stops
+the online booking. `blocked` means that rows changed or were published after
+the restore point, or that a layout change was waiting at that time. Then restore
+only `live-layout-element` and publish the layout again in the admin, or choose
+an earlier restore point.
 
 ## B. A whole table is lost
 
@@ -42,16 +50,21 @@ For layouts, restore both layout tables to the same restore point.
    - Table deleted: restore the backup DynamoDB made at deletion (kept 35 days):
      `aws dynamodb list-backups --backup-type SYSTEM`, then
      `aws dynamodb restore-table-from-backup --target-table-name <name> --backup-arn <arn>`
-   - Table exists but is wrong or empty: this is path A, or restore to a
-     temporary name, delete the broken table and restore the temporary table's
-     point in time under the original name. Deletion protection must be turned
-     off for that delete: owner's decision.
+   - Table exists but is wrong or empty: if one restaurant is affected, use
+     path A. Otherwise restore to a temporary name (path A, step 1) and check the
+     rows. Then back up that copy with
+     `aws dynamodb create-backup --table-name <copy> --backup-name <name>`, wait
+     until `aws dynamodb describe-backup --backup-arn <arn>` says `AVAILABLE`,
+     delete the broken table and restore the backup under the original name with
+     `restore-table-from-backup`. Rows written after the restore point are lost.
+     Deletion protection must be turned off for the delete: owner's decision.
+     Delete the copy and its backup when the result is checked.
 3. Import into Terraform if the state no longer holds it (the plan says
    "create"). Add to the root module in a PR, and remove it after the apply:
 
        import {
          to = module.menu.aws_dynamodb_table.menu
-         id = var.environment == "prod" ? "menu" : "${var.environment}-menu"
+         id = var.env == "prod" ? "menu" : "${var.env}-menu"
        }
 
 4. A restored table comes back without its settings. Let the pipeline apply and
