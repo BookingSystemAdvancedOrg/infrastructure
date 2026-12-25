@@ -49,6 +49,11 @@ variable "checkout_function_name" {
   type        = string
 }
 
+variable "gift_cards_function_name" {
+  description = "The function that settles gift card debits every night (gift-cards)"
+  type        = string
+}
+
 variable "stripe_function_names" {
   description = "Every function that calls Stripe with the platform key through the application's shared/stripe_client, by function"
   type        = map(string)
