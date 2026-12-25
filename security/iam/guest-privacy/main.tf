@@ -114,9 +114,10 @@ resource "aws_iam_role_policy" "offer_files" {
         }
       },
       {
+        # GetObjectRetention: tells a locked file (stays, is counted) from a real refusal.
         Sid      = "DeleteOfferFileVersions"
         Effect   = "Allow"
-        Action   = "s3:DeleteObjectVersion"
+        Action   = ["s3:DeleteObjectVersion", "s3:GetObjectRetention"]
         Resource = "${var.catering_documents_bucket_arn}/*/offers/*"
       },
     ]
