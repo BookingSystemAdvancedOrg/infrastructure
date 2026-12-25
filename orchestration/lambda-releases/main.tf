@@ -9,8 +9,9 @@
 #        dev  - all at once (no alarms in dev - see var.rollback_alarms_enabled)
 #   3. prod only: while traffic shifts, CodeDeploy watches that function's
 #      error alarm and the shared throttle alarm below; if either goes into
-#      ALARM the alias is moved back to blue automatically and the release fails. In every
-#      environment a deployment that fails outright is rolled back too.
+#      ALARM the alias is moved back to blue automatically and the release
+#      fails. In every environment a deployment that fails outright is
+#      rolled back too.
 #   4. the release script emails the outcome (success / rolled back) to the
 #      platform alerts topic
 #
@@ -179,6 +180,37 @@ resource "aws_cloudwatch_metric_alarm" "lambda_throttles" {
   datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# The old per-function throttle alarms, no longer in any deployment group.
+# Kept for one release on purpose: Terraform destroys a removed resource
+# before it updates what used it, so removing them together with the switch
+# would leave the groups pointing at missing alarms. Once this release is
+# applied in prod, delete this block (and its line in tests/alarms.tftest.hcl).
+resource "aws_cloudwatch_metric_alarm" "throttles" {
+  for_each = local.alarmed_functions
+
+  alarm_name          = "${each.key}-live-throttles"
+  alarm_description   = "${each.key}:live is being throttled. Fails/rolls back a release in progress."
+  namespace           = "AWS/Lambda"
+  metric_name         = "Throttles"
+  statistic           = "Sum"
+  period              = 60
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = var.throttle_threshold
+  evaluation_periods  = 1
+  datapoints_to_alarm = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  dimensions = {
+    FunctionName = each.key
+    Resource     = "${each.key}:${each.value.alias_name}"
+  }
 
   tags = {
     Environment = var.environment

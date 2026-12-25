@@ -1,4 +1,4 @@
-# Mail on the bare domain. Mocked AWS, nothing created:
+# Mail on the bare domain, and menu picture caching. Mocked AWS, nothing created:
 #   terraform -chdir=network/platform-domain init -backend=false && terraform -chdir=network/platform-domain test
 
 mock_provider "aws" {}
@@ -83,5 +83,20 @@ run "a_zone_without_verifications_has_no_empty_record" {
   assert {
     condition     = length(aws_route53_record.apex_txt) == 0
     error_message = "No TXT values, no record"
+  }
+}
+
+run "menu_pictures_on_tenant_sites_get_the_cache_function" {
+  command = plan
+
+  variables {
+    tenant_sites_enabled = true
+  }
+
+  assert {
+    condition = one([for b in aws_cloudfront_multitenant_distribution.tenant_sites[0].cache_behavior :
+      one([for f in b.function_association : "${f.event_type} ${f.function_arn}"]) if b.path_pattern == "/menu-images/*"
+    ]) == "viewer-response ${var.menu_image_cache_function_arn}"
+    error_message = "Menu pictures on tenant sites must get the cache header"
   }
 }
