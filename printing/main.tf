@@ -220,7 +220,7 @@ resource "aws_lambda_alias" "live" {
 # print-jobs, guest-crm-sync). AWS advises at most two readers per shard; the
 # extra ones add GetRecords throttling risk, watched by the IteratorAge alarm
 # below. Follow-up: one fan-out reader for the non-critical consumers.
-# Filtered here so print-jobs only runs for the two transitions it acts on.
+# Filtered here so print-jobs only runs for the transitions it acts on.
 # A batch that keeps failing goes to the print-stream DLQ, which dlq-replay
 # redelivers; the job's conditional put makes redelivery safe.
 resource "aws_lambda_event_source_mapping" "orders" {
@@ -254,6 +254,19 @@ resource "aws_lambda_event_source_mapping" "orders" {
         dynamodb = {
           OldImage = { status = { S = [{ "anything-but" = ["cancelled"] }] } }
           NewImage = { status = { S = ["cancelled"] } }
+        }
+      })
+    }
+    # An order for later today (pickupAt) that the kitchen starts before its time.
+    filter {
+      pattern = jsonencode({
+        eventName = ["MODIFY"]
+        dynamodb = {
+          OldImage = { status = { S = ["confirmed"] } }
+          NewImage = {
+            status   = { S = ["preparing", "ready", "completed"] }
+            pickupAt = { S = [{ exists = true }] }
+          }
         }
       })
     }
