@@ -161,3 +161,8 @@ variable "apex_txt_records" {
   type        = list(string)
   default     = []
 }
+
+variable "menu_image_cache_function_arn" {
+  description = "Viewer-response function for /menu-images/* (network/cloudfront/public)"
+  type        = string
+}

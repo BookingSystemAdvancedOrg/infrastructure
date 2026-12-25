@@ -314,6 +314,11 @@ resource "aws_cloudfront_multitenant_distribution" "tenant_sites" {
       items          = ["GET", "HEAD"]
       cached_methods = ["GET", "HEAD"]
     }
+
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = var.menu_image_cache_function_arn
+    }
   }
 
   # Tenant sites are SPAs with client-side routing: the site-redirect

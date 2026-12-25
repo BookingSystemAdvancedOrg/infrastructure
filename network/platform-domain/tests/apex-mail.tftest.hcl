@@ -26,6 +26,7 @@ variables {
   admin_app_hostname                      = "restaurang.example.se"
   platform_admin_hostname                 = "admin.example.se"
   site_response_headers_policy_id         = "policy"
+  menu_image_cache_function_arn           = "arn:aws:cloudfront::123456789012:function/menu-image-cache"
   apex_txt_records                        = ["google-site-verification=abc"]
 }
 
