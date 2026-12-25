@@ -28,6 +28,7 @@ module "phone_agent" {
     "list-layout-version"        = module.list_layout_version_fn.alias_arn
   }
   notification_function_arn = module.notification_fn.alias_arn
+  admin_dashboard_url       = local.admin_app_url
   event_bus_name            = module.events.bus_name
   event_bus_arn             = module.events.bus_arn
   alert_topic_arn           = module.alerts.topic_arn
