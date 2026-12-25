@@ -257,6 +257,19 @@ resource "aws_lambda_event_source_mapping" "orders" {
         }
       })
     }
+    # An order for later today (pickupAt) that the kitchen starts before its time.
+    filter {
+      pattern = jsonencode({
+        eventName = ["MODIFY"]
+        dynamodb = {
+          OldImage = { status = { S = ["confirmed"] } }
+          NewImage = {
+            status   = { S = ["preparing", "ready", "completed"] }
+            pickupAt = { S = [{ exists = true }] }
+          }
+        }
+      })
+    }
   }
 
   # Lambda validates stream access when the mapping is created.
