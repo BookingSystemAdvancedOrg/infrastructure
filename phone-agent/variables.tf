@@ -122,3 +122,9 @@ variable "call_reserved_concurrency" {
     error_message = "call_reserved_concurrency must be -1 (unreserved) or a whole number >= 0."
   }
 }
+
+variable "admin_dashboard_url" {
+  description = "Base URL of the restaurant admin, for the link in the callback e-mail"
+  type        = string
+  default     = ""
+}
