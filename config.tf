@@ -2140,6 +2140,9 @@ module "alerts" {
   replay_interval_minutes = var.dlq_replay_interval_minutes
   scheduled_jobs          = local.scheduled_jobs
 
+  # The daily invoicing and dunning runs, counted from this log
+  finance_task_log_group_name = module.platform_tenants_fn.log_group_name
+
   lambda_concurrency_quota = var.lambda_concurrency_quota
 
   sms_monthly_spend_limit_usd        = var.sms_monthly_spend_limit_usd
