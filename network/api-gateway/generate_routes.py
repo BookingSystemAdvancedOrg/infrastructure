@@ -72,14 +72,18 @@ def local_items(text, name, opener):
 
 def parse_routes(folder=HERE):
     files = [folder / "main.tf", *sorted(p for p in folder.glob("*.tf") if p.name != "main.tf")]
-    routes, literal_keys = [], set()
+    routes, literal_keys, unread = [], set(), []
     for f in files:
         text = COMMENT_RE.sub(r"\1", f.read_text())
         literal_keys.update(LITERAL_KEY_RE.findall(text))
         for block in route_blocks(text):
             target = TARGET_RE.search(block)
             function = (target.group(1) or target.group(2).replace("_", "-")) if target else ""
-            for method, path, auth in block_routes(block, text):
+            found = block_routes(block, text)
+            # feature-routes.tf only turns the feature entries (read below) into resources.
+            if not found and "local.feature_routes" not in block:
+                unread.append(f"{f.name}: {block.splitlines()[0]}")
+            for method, path, auth in found:
                 if auth == "JWT" and PLATFORM_AUTHORIZER_RE.search(block):
                     auth = "JWT (operator)"
                 routes.append({"lambda": function, "method": method, "path": path, "auth": auth})
@@ -92,9 +96,9 @@ def parse_routes(folder=HERE):
                 "path": path,
                 "auth": FEATURE_AUTH_LABELS[auth],
             })
-    missing = sorted(literal_keys - {f"{r['method']} {r['path']}" for r in routes})
+    missing = unread + sorted(literal_keys - {f"{r['method']} {r['path']}" for r in routes})
     if missing:
-        sys.exit("Route keys in *.tf that this script could not read:\n  " + "\n  ".join(missing))
+        sys.exit("Routes in *.tf that this script could not read:\n  " + "\n  ".join(missing))
     return routes
 
 

@@ -116,7 +116,7 @@ run "a_job_that_stops_running_alarms" {
     scheduled_jobs = {
       marketing-send = { function_name = "dev-marketing-send", silent_after = { period = 300, evaluation = 3 } }
       tenant-purge   = { function_name = "dev-tenant-purge", silent_after = { period = 3600, evaluation = 27 } }
-      not-scheduled  = { function_name = "dev-not-scheduled" }
+      not-scheduled  = { function_name = "dev-not-scheduled", silent_after = null }
     }
   }
 

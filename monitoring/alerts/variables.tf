@@ -35,10 +35,10 @@ variable "replay_interval_minutes" {
 }
 
 variable "scheduled_jobs" {
-  description = "Scheduled jobs (root scheduled-job-alarms.tf) - one with silent_after alarms when it has no invocation in that many periods (seconds) in a row"
+  description = "Scheduled jobs (root scheduled-job-alarms.tf) - alarmed when it has no invocation in silent_after's periods (seconds) in a row; null = no schedule, no alarm. Required, so a new job cannot forget it"
   type = map(object({
     function_name = string
-    silent_after  = optional(object({ period = number, evaluation = number }))
+    silent_after  = object({ period = number, evaluation = number })
   }))
   sensitive = false
   default   = {}

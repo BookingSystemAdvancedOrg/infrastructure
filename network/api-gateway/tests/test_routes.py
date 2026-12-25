@@ -71,6 +71,19 @@ locals {
 ''')
         self.assertIn("GET /odd\n  POST /odd/{id}", str(error.exception))
 
+    def test_a_route_resource_it_cannot_read_is_an_error(self):
+        # The methods list is in another file, so no literal "METHOD /path" shows the gap.
+        with self.assertRaises(SystemExit) as error:
+            self.parse(odd_routes=f'''
+resource "aws_apigatewayv2_route" "odd" {{
+  for_each           = toset(local.elsewhere_methods)
+  route_key          = "${{each.value}} /odd"
+  target             = {INTEGRATION}
+  authorization_type = "NONE"
+}}
+''')
+        self.assertIn('odd-routes.tf: resource "aws_apigatewayv2_route" "odd"', str(error.exception))
+
 
 if __name__ == "__main__":
     unittest.main()
