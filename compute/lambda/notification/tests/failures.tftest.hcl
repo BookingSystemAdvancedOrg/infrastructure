@@ -30,6 +30,7 @@ variables {
   catering_requests_table_name         = "dev-catering-requests"
   finance_table_name                   = "dev-finance"
   request_guard_table_name             = "dev-request-guard"
+  short_link_base                      = "https://admin.example.se/api/k"
 }
 
 run "a_failed_notice_is_kept" {
@@ -80,5 +81,32 @@ run "one_failure_emails_the_operators" {
       && contains(aws_cloudwatch_metric_alarm.failed_notices.alarm_actions, var.alert_topic_arn)
     )
     error_message = "One message in the failed-notices queue must alarm"
+  }
+}
+
+run "late_messages_alarm" {
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.iterator_age.namespace == "AWS/Lambda"
+      && aws_cloudwatch_metric_alarm.iterator_age.metric_name == "IteratorAge"
+      && aws_cloudwatch_metric_alarm.iterator_age.dimensions["FunctionName"] == "dev-notification"
+      && aws_cloudwatch_metric_alarm.iterator_age.statistic == "Maximum"
+      && aws_cloudwatch_metric_alarm.iterator_age.period == 60
+      && aws_cloudwatch_metric_alarm.iterator_age.evaluation_periods == 3
+      && aws_cloudwatch_metric_alarm.iterator_age.comparison_operator == "GreaterThanThreshold"
+      && aws_cloudwatch_metric_alarm.iterator_age.treat_missing_data == "notBreaching"
+    )
+    error_message = "Three minutes in a row behind the stream must alarm, and an idle stream must not"
+  }
+
+  # IteratorAge is in milliseconds.
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.iterator_age.threshold == 2 * 60 * 1000
+    error_message = "Messages more than 2 minutes late must alarm"
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.iterator_age.alarm_actions == toset([var.alert_topic_arn]) && aws_cloudwatch_metric_alarm.iterator_age.ok_actions == null
+    error_message = "The alarm emails the operators, and not when it is over"
   }
 }

@@ -85,7 +85,11 @@ locals {
       timeout     = 300
       memory      = 512
       concurrency = -1
-      env         = local.common_env
+      # The "Ring tillbaka" e-mail to the restaurant (email_callbacks).
+      env = merge(local.common_env, {
+        NOTIFICATION_FUNCTION_NAME = var.notification_function_arn
+        ADMIN_DASHBOARD_URL        = var.admin_dashboard_url
+      })
     }
     # Call transcripts in Swedish and English (owner 2026-11-18): on
     # PhoneCall.Ended, each turn gets textSv/textEn from Amazon Translate.
@@ -229,6 +233,13 @@ locals {
         Effect   = "Allow"
         Action   = ["dynamodb:Scan"]
         Resource = local.table_arn
+      },
+      {
+        # The "Ring tillbaka" e-mail to the restaurant.
+        Sid      = "InvokeNotification"
+        Effect   = "Allow"
+        Action   = ["lambda:InvokeFunction"]
+        Resource = var.notification_function_arn
       },
     ]
     # New role, approved with the language switch design (owner 2026-11-18).

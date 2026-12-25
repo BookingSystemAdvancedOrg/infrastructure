@@ -18,3 +18,8 @@ output "wiring" {
 output "api_alias_arn" {
   value = aws_lambda_alias.live.arn
 }
+
+output "function_name" {
+  description = "Name of the gift-cards function (monitoring/silent-failures reads its log)"
+  value       = aws_lambda_function.fn.function_name
+}

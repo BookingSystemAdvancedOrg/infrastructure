@@ -74,3 +74,24 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
     Environment = var.environment
   }
 }
+
+# Three streams, one alarm: Lambda reports IteratorAge per function, not per
+# stream.
+resource "aws_cloudwatch_metric_alarm" "iterator_age" {
+  alarm_name          = "${local.function_name}-iterator-age"
+  alarm_description   = "notification is more than 2 minutes behind a stream it reads (reservation, order or catering-requests): booking, order and catering messages reach guests late. Booqy: look in its logs for failing records; if there are none, GetRecords is being throttled because too many functions read the same stream."
+  namespace           = "AWS/Lambda"
+  metric_name         = "IteratorAge"
+  dimensions          = { FunctionName = aws_lambda_function.this.function_name }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 120000 # milliseconds
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}

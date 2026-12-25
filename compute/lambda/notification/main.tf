@@ -1,5 +1,11 @@
 locals {
   function_name = var.environment == "prod" ? "notification" : "${var.environment}-notification"
+
+  # Booqy's own SMS stop, at 90% of the account's monthly limit: at 100% SNS
+  # stops every restaurant's SMS without telling anyone. A Swedish SMS part
+  # costs about 7.5 US cents (cents, not 0.075: fractions lose a part to
+  # rounding). "" = no cap.
+  sms_parts_per_month = var.sms_monthly_spend_limit_usd == null ? "" : tostring(floor(var.sms_monthly_spend_limit_usd * 90 / 7.5))
 }
 
 # Declared explicitly, not left to be auto-created on first invoke, so log
@@ -53,6 +59,8 @@ resource "aws_lambda_function" "this" {
       MAIL_OUTBOX_BUCKET_NAME              = var.mail_outbox_bucket_name         # dev only: best-effort copy of emails and SMS ("" = none)
       FINANCE_TABLE_NAME                   = var.finance_table_name              # counts emails and SMS sent per restaurant and day
       REQUEST_GUARD_TABLE_NAME             = var.request_guard_table_name        # sent#<hash> markers: a retried record never sends twice
+      SHORT_LINK_BASE                      = var.short_link_base                 # .../api/k: the short manage link in a booking SMS
+      SMS_PLATFORM_PARTS_PER_MONTH         = local.sms_parts_per_month           # all restaurants together; over it a message goes by email ("" = no cap)
       # + the consent withdrawal link in booking confirmations (root privacy-consent.tf)
     }, var.privacy_env)
   }

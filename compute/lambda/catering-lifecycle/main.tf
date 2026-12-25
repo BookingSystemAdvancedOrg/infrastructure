@@ -102,3 +102,23 @@ resource "aws_lambda_function_event_invoke_config" "live" {
     }
   }
 }
+
+# Late here means late timers and invoices, which nobody else would notice.
+resource "aws_cloudwatch_metric_alarm" "iterator_age" {
+  alarm_name          = "${local.function_name}-iterator-age"
+  alarm_description   = "catering-lifecycle is more than 10 minutes behind the catering-requests stream: reminders and deadlines are not scheduled and company invoices are not issued. Booqy: look in its logs for failing records; if there are none, GetRecords is being throttled because too many functions read the same stream."
+  namespace           = "AWS/Lambda"
+  metric_name         = "IteratorAge"
+  dimensions          = { FunctionName = aws_lambda_function.this.function_name }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 600000 # milliseconds
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}

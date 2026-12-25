@@ -82,6 +82,7 @@ locals {
         FINANCE_TABLE_NAME            = var.finance_table_name
         MARKETING_MONTHLY_LIMIT       = tostring(var.monthly_email_limit)
         MARKETING_SEND_RATE           = tostring(var.send_rate)
+        MARKETING_SES_SHARE           = "0.7" # of the account's 24-hour SES quota: the rest is for booking confirmations
         MAIL_OUTBOX_BUCKET_NAME       = var.mail_outbox_bucket_name
       })
     }
@@ -176,6 +177,14 @@ locals {
         Effect   = "Allow"
         Action   = ["dynamodb:UpdateItem"]
         Resource = var.finance_table_arn
+      },
+      {
+        # How much of the account's 24-hour quota is used. The action has no
+        # resource level.
+        Sid      = "ReadSesQuota"
+        Effect   = "Allow"
+        Action   = ["ses:GetSendQuota"]
+        Resource = "*"
       },
     ], local.ses_statements, local.outbox_statements)
 
@@ -579,6 +588,27 @@ resource "aws_cloudwatch_metric_alarm" "sync_dropped_records" {
   evaluation_periods  = 1
   threshold           = 1
   comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
+# Only statistics wait, so an hour is fine. Two streams, one alarm: Lambda
+# reports IteratorAge per function, not per stream.
+resource "aws_cloudwatch_metric_alarm" "sync_iterator_age" {
+  alarm_name          = "${local.prefix}marketing-sync-iterator-age"
+  alarm_description   = "marketing-sync is more than 60 minutes behind a stream it reads (reservation or order): the restaurants' marketing figures, sign-ups and used discount codes lag. Records are lost after 24 hours. Booqy: look in its logs for failing records; if there are none, GetRecords is being throttled because too many functions read the same stream."
+  namespace           = "AWS/Lambda"
+  metric_name         = "IteratorAge"
+  dimensions          = { FunctionName = aws_lambda_function.fn["marketing-sync"].function_name }
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 3600000 # milliseconds
+  comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
 

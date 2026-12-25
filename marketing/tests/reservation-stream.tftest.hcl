@@ -121,3 +121,36 @@ run "a_dropped_record_is_kept_and_alarmed" {
     error_message = "One dropped record must alarm"
   }
 }
+
+run "late_statistics_alarm" {
+  command = plan
+
+  plan_options {
+    target = [aws_cloudwatch_metric_alarm.sync_iterator_age]
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.sync_iterator_age.namespace == "AWS/Lambda"
+      && aws_cloudwatch_metric_alarm.sync_iterator_age.metric_name == "IteratorAge"
+      && aws_cloudwatch_metric_alarm.sync_iterator_age.dimensions["FunctionName"] == "dev-marketing-sync"
+      && aws_cloudwatch_metric_alarm.sync_iterator_age.statistic == "Maximum"
+      && aws_cloudwatch_metric_alarm.sync_iterator_age.period == 60
+      && aws_cloudwatch_metric_alarm.sync_iterator_age.evaluation_periods == 3
+      && aws_cloudwatch_metric_alarm.sync_iterator_age.comparison_operator == "GreaterThanThreshold"
+      && aws_cloudwatch_metric_alarm.sync_iterator_age.treat_missing_data == "notBreaching"
+    )
+    error_message = "Three minutes in a row behind the stream must alarm, and an idle stream must not"
+  }
+
+  # IteratorAge is in milliseconds.
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.sync_iterator_age.threshold == 60 * 60 * 1000
+    error_message = "Marketing figures more than an hour late must alarm"
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.sync_iterator_age.alarm_actions == toset([var.alert_topic_arn]) && aws_cloudwatch_metric_alarm.sync_iterator_age.ok_actions == null
+    error_message = "The alarm emails the operators, and not when it is over"
+  }
+}

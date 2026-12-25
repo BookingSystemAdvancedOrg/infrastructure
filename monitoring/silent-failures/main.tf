@@ -203,16 +203,17 @@ resource "aws_cloudwatch_metric_alarm" "marketing_code_used_twice" {
   depends_on = [aws_cloudwatch_log_metric_filter.marketing_code_used_twice]
 }
 
-# --- Orders paid too late -------------------------------------------------------------------
+# --- Paid, but nothing to show for it -------------------------------------------------------
 
-# The guest paid, but the order is gone or its day has passed. Nothing is
-# refunded by itself, so a person must act on each one.
+# The guest paid, but the order, ticket order or gift card is gone, or the
+# order's day has passed. Nothing is refunded by itself, so a person must act
+# on each one.
 resource "aws_cloudwatch_log_metric_filter" "paid_order_problem" {
   for_each = var.order_payment_function_names
 
   name           = "${each.value}-paid-order-problem"
   log_group_name = "/aws/lambda/${each.value}"
-  pattern        = "?PAID_ORDER_MISSING ?PAID_ORDER_LATE"
+  pattern        = "?PAID_ORDER_MISSING ?PAID_ORDER_LATE ?PAID_TICKET_MISSING ?PAID_GIFT_CARD_MISSING"
 
   metric_transformation {
     name          = "PaidOrderProblem"
@@ -224,7 +225,7 @@ resource "aws_cloudwatch_log_metric_filter" "paid_order_problem" {
 
 resource "aws_cloudwatch_metric_alarm" "paid_order_problem" {
   alarm_name        = "${var.environment == "prod" ? "" : "${var.environment}-"}paid-order-problem"
-  alarm_description = "A guest paid for an order that is gone (PAID_ORDER_MISSING) or whose day has passed (PAID_ORDER_LATE). Search the webhook-payment-intent and get-order logs for the term, then have the restaurant refund the guest."
+  alarm_description = "A guest paid and got nothing: an order that is gone (PAID_ORDER_MISSING) or whose day has passed (PAID_ORDER_LATE), event tickets (PAID_TICKET_MISSING) or a gift card (PAID_GIFT_CARD_MISSING) that is gone or was paid with another amount. Booqy: search the webhook-payment-intent, get-order, events-tickets and gift-cards logs for the term, then have the restaurant refund the guest in its Stripe account."
   namespace         = "Booqy/${var.environment}"
   metric_name       = "PaidOrderProblem"
 
@@ -279,4 +280,123 @@ resource "aws_cloudwatch_metric_alarm" "gift_card_reverse_failed" {
   }
 
   depends_on = [aws_cloudwatch_log_metric_filter.gift_card_reverse_failed]
+}
+
+# --- Stripe refuses the platform key --------------------------------------------------------
+
+# shared/stripe_client read the key again and Stripe still answered 401. The
+# functions treat it as "try later", so Lambda Errors can stay at 0 while no
+# restaurant can take a payment.
+resource "aws_cloudwatch_log_metric_filter" "stripe_key_refused" {
+  for_each = var.stripe_function_names
+
+  name           = "${each.value}-stripe-key-refused"
+  log_group_name = "/aws/lambda/${each.value}"
+  pattern        = "STRIPE_KEY_REFUSED"
+
+  metric_transformation {
+    name          = "StripeKeyRefused"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "stripe_key_refused" {
+  alarm_name        = "${var.environment == "prod" ? "" : "${var.environment}-"}stripe-key-refused"
+  alarm_description = "Stripe refuses Booqy's platform key, so payments, fees and refunds fail for every restaurant. Booqy: check in the Stripe Dashboard whether the key was rolled or revoked, then put the current key in the Secrets Manager secret stripe/api-key (dev-stripe/api-key in dev). The functions read the new key by themselves. Search the logs for STRIPE_KEY_REFUSED to see which functions met it."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "StripeKeyRefused"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.stripe_key_refused]
+}
+
+# --- Shared sending limits ------------------------------------------------------------------
+
+# Both limits are the AWS account's, shared by every restaurant. The messages
+# are held or sent another way, so nothing fails. A day-long window: a limit
+# that is met now and then through the day sends one email, not one each time.
+resource "aws_cloudwatch_log_metric_filter" "marketing_quota_held" {
+  name           = "${var.marketing_send_function_name}-quota-held"
+  log_group_name = "/aws/lambda/${var.marketing_send_function_name}"
+  pattern        = "MARKETING_QUOTA_HELD"
+
+  metric_transformation {
+    name          = "MarketingQuotaHeld"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "marketing_quota_held" {
+  alarm_name        = "${var.marketing_send_function_name}-quota-held"
+  alarm_description = "Marketing campaigns are paused because they reached their share of the account's 24-hour SES quota; the rest is kept for booking confirmations. They go on by themselves as the quota frees up, but late. Booqy: ask AWS for a higher SES sending quota (Service Quotas, SES, daily sending quota)."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "MarketingQuotaHeld"
+
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 24
+  datapoints_to_alarm = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.marketing_quota_held]
+}
+
+resource "aws_cloudwatch_log_metric_filter" "sms_platform_limit" {
+  name           = "${var.notification_function_name}-sms-platform-limit"
+  log_group_name = "/aws/lambda/${var.notification_function_name}"
+  pattern        = "platform_limit"
+
+  metric_transformation {
+    name          = "SmsPlatformLimit"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "sms_platform_limit" {
+  alarm_name        = "${var.notification_function_name}-sms-platform-limit"
+  alarm_description = "Booqy has used 90% of the AWS account's monthly SMS limit: guests of every restaurant now get an email instead of an SMS, for the rest of the month (UTC). Booqy: ask AWS for a higher SMS limit (support case, SMS Spend Limit Increase), then raise sms_monthly_spend_limit_usd in the tfvars file. The restaurants can do nothing about it."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "SmsPlatformLimit"
+
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 24
+  datapoints_to_alarm = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.sms_platform_limit]
 }

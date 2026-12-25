@@ -28,7 +28,9 @@ variable "reservation_events" {
   # site called POST .../confirm; payment_intent.* settle a fee whose
   # synchronous result was unknown; charge.refunded records Dashboard
   # refunds; charge.dispute.closed settles a gift card or ticket dispute
-  # (the handler reads the PaymentIntent with the platform key). The handler answers 200 to anything else, so a superset is
+  # (the handler reads the PaymentIntent with the platform key); refund.failed
+  # is a gift card or ticket refund Stripe gave back to the balance after it
+  # was made. The handler answers 200 to anything else, so a superset is
   # harmless - but keep this list and the handler in the same release. Reservations are deliberately card-only: Swish is
   # push-only (no merchant-initiated later charge) and Klarna underwrites
   # per-purchase - neither can express "0 kr now, maybe a fee later".
@@ -38,6 +40,7 @@ variable "reservation_events" {
     "payment_intent.payment_failed",
     "charge.refunded",
     "charge.dispute.closed",
+    "refund.failed",
   ]
 }
 variable "order_events" {

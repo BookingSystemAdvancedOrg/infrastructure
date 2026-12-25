@@ -380,6 +380,7 @@ module "manage_user_role" {
   user_pool_arn  = module.cognito.user_pool_arn
   region         = var.aws_region
 
+  tenant_table_arn          = module.tenant.table_arn
   user_backdrops_bucket_arn = module.user_backdrops.bucket_arn
   user_backdrops_table_arn  = module.user_backdrops_table.table_arn
 }
@@ -556,6 +557,7 @@ module "block_table_role" {
 module "notification_role" {
   source                       = "./security/iam/notification"
   environment                  = var.env
+  reservation_table_arn        = module.reservation.table_arn
   reservation_stream_arn       = module.reservation.stream_arn
   order_stream_arn             = module.order.stream_arn
   catering_requests_stream_arn = module.catering_requests.stream_arn
@@ -1672,6 +1674,9 @@ module "notification_fn" {
   mail_outbox_bucket_name              = local.mail_outbox_bucket
   finance_table_name                   = module.finance.table_name
   request_guard_table_name             = module.request_guard.table_name
+  # Short manage links in booking SMS while the restaurant's own site is not live
+  short_link_base             = "${local.admin_app_url}/api/k"
+  sms_monthly_spend_limit_usd = var.sms_monthly_spend_limit_usd
 }
 module "pre_signed_url_fn" {
   source                  = "./compute/lambda/pre-signed-url"
@@ -1860,6 +1865,7 @@ module "catering_document_fn" {
 module "catering_lifecycle_fn" {
   source                              = "./compute/lambda/catering-lifecycle"
   environment                         = var.env
+  alert_topic_arn                     = module.alerts.topic_arn
   role_arn                            = module.catering_lifecycle_role.role_arn
   ecr_repository_url                  = module.catering_lifecycle_ecr.catering_lifecycle_ecr_repository_url
   catering_requests_table_name        = module.catering_requests.table_name
@@ -2154,7 +2160,8 @@ module "alerts" {
   smoke_test_host   = var.smoke_test_host
 }
 
-# Cognito triggers, demo requests, stuck campaigns, codes used twice: failures that neither
+# Cognito triggers, demo requests, stuck campaigns, codes used twice, payments without an
+# order, a refused Stripe key, shared sending limits: failures that neither
 # module.lambda_releases nor scheduled-job-alarms.tf sees.
 module "silent_failures" {
   source                             = "./monitoring/silent-failures"
@@ -2172,8 +2179,35 @@ module "silent_failures" {
   order_payment_function_names = {
     webhook = module.webhook_payment_intent_fn.function_name
     status  = module.get_order_fn.function_name
+    # An event ticket or gift card that was paid for but is gone.
+    tickets    = module.events_tickets.function_name
+    gift_cards = module.gift_cards.function_name
   }
-  checkout_function_name = module.payment_intent_fn.function_name
+  checkout_function_name     = module.payment_intent_fn.function_name
+  notification_function_name = module.notification_fn.function_name
+  # Every function with STRIPE_SECRET_ARN whose code uses the application's
+  # shared/stripe_client. Not platform-tenants: Booqy Console has its own client.
+  stripe_function_names = {
+    accounting                 = module.accounting.function_name
+    cancel-reservation         = module.cancel_reservation_fn.function_name
+    catering-customer          = module.catering_customer_fn.function_name
+    catering-lifecycle         = module.catering_lifecycle_fn.function_name
+    catering-offer             = module.catering_offer_fn.function_name
+    catering-stripe-webhook    = module.catering_stripe_webhook_fn.function_name
+    create-pending-reservation = module.create_pending_reservation_fn.function_name
+    events-tickets             = module.events_tickets.function_name
+    get-order                  = module.get_order_fn.function_name
+    get-reservation            = module.get_reservation_fn.function_name
+    gift-cards                 = module.gift_cards.function_name
+    manage-order               = module.manage_order_fn.function_name
+    mark-arrived               = module.mark_arrived_fn.function_name
+    payment-intent             = module.payment_intent_fn.function_name
+    platform-stripe-webhook    = module.platform_stripe_webhook_fn.function_name
+    reservation-reminders      = module.reservation_reminders_fn.function_name
+    stripe-webhook             = module.stripe_webhook_fn.function_name
+    tenant-account             = module.tenant_account_fn.function_name
+    webhook-payment-intent     = module.webhook_payment_intent_fn.function_name
+  }
 }
 
 # Blue/green releases (CodeDeploy) for every container-image Lambda - see

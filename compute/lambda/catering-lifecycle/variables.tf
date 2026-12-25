@@ -88,3 +88,9 @@ variable "signing_provider_secret_arn" {
   type        = string
   sensitive   = false
 }
+
+variable "alert_topic_arn" {
+  description = "SNS topic for the stream delay alarm (monitoring/alerts)"
+  type        = string
+  sensitive   = false
+}
