@@ -145,3 +145,24 @@ variable "waf_edge_secret" {
   sensitive   = true
   default     = ""
 }
+
+variable "apex_mail_policy" {
+  description = "Mail policy of the bare domain: monitor (DMARC p=none) or locked (DMARC p=reject and SPF -all: nothing may send as @<platform_domain>)"
+  type        = string
+  default     = "monitor"
+  validation {
+    condition     = contains(["monitor", "locked"], var.apex_mail_policy)
+    error_message = "apex_mail_policy must be monitor or locked."
+  }
+}
+
+variable "apex_txt_records" {
+  description = "Every TXT value the bare domain must keep (site verifications). One record holds them all."
+  type        = list(string)
+  default     = []
+}
+
+variable "menu_image_cache_function_arn" {
+  description = "Viewer-response function for /menu-images/* (network/cloudfront/public)"
+  type        = string
+}

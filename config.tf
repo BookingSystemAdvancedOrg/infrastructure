@@ -2226,7 +2226,7 @@ module "lambda_releases" {
   alert_topic_arn = module.alerts.topic_arn
 
   # prod: 10% of traffic for 5 minutes, then 100%, rolled back automatically
-  # if the function's error-rate or throttle alarm fires.
+  # if the function's error alarm or the shared throttle alarm fires.
   # dev: all at once, no alarms (they are billed monthly even when idle);
   # a deployment that fails outright is still rolled back.
   # For the linear rollout (10% more every minute) set type
@@ -2659,9 +2659,12 @@ module "platform_domain" {
   site_analytics_enabled                  = true
   site_analytics_origin_domain            = module.site_analytics[0].function_url_domain
   site_response_headers_policy_id         = module.cloudfront_public.site_response_headers_policy_id
+  menu_image_cache_function_arn           = module.cloudfront_public.menu_image_cache_function_arn
   sites_bucket_regional_domain_name       = module.sites.bucket_regional_domain_name
   per_tenant_sites                        = var.per_tenant_sites
   dmarc_report_address                    = var.dmarc_report_address
+  apex_mail_policy                        = var.apex_mail_policy
+  apex_txt_records                        = var.apex_txt_records
   web_acl_arn                             = local.sites_web_acl_arn
   api_origin_domain                       = local.api_origin_domain
   waf_edge_secret                         = random_password.site_waf_edge.result
@@ -2768,6 +2771,7 @@ module "cloudfront_private" {
   edge_secret                            = random_password.cloudfront_edge.result
   menu_image_bucket_regional_domain_name = module.menu_image.bucket_regional_domain_name
   backdrop_bucket_name                   = module.user_backdrops.bucket_name
+  menu_image_cache_function_arn          = module.cloudfront_public.menu_image_cache_function_arn
   recordings_bucket_name                 = module.phone_agent.recordings_bucket_name
   aliases                                = local.platform_domain_enabled ? [local.admin_app_hostname, local.legacy_admin_app_hostname] : []
   canonical_host                         = local.platform_domain_enabled ? local.admin_app_hostname : ""

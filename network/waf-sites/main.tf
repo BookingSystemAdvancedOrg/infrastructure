@@ -18,8 +18,8 @@
 #   ip-reputation   AWS managed list of known bad IPs (bots, scanners): block
 #   api-rate-limit  more than var.api_rate_limit requests to /api/* per IP in
 #                   5 minutes: 429
-#   bot-control     AWS Bot Control (targeted) on /api/*, counting only (needed for the
-#                   JavaScript integration URL, see the rule)
+#   bot-control     AWS Bot Control (targeted) on writes to /api/*, counting only
+#                   (needed for the JavaScript integration URL, see the rule)
 #   api-challenge   a write (anything but GET, HEAD, OPTIONS) to /api/*
 #                   without a valid token: silent challenge (HTTP 202,
 #                   x-amzn-waf-action: challenge); the site gets a token and
@@ -27,12 +27,15 @@
 #
 # Page loads (everything outside /api/*) are never challenged.
 #
-# Cost (us-east-1 list price): $5 per month for the ACL, $1 per rule per
-# month, $0.60 per million requests, $10 per month for Bot Control plus its
-# per-request fee for the targeted level (only /api/ requests, the form
-# posts), plus a fee per challenge served (only requests without a valid
-# token, in practice bots). About $20 per month per environment at today's
-# volume.
+# Cost (us-east-1 list price), usage until 31 January 2027: $5 per month for
+# the ACL, $1 per rule or rule group per month, $0.60 per million requests,
+# $0.40 per million challenges served, $10 per month for Bot Control and $10
+# per million requests it inspects at the targeted level (first million free).
+# From 1 February 2027 (aws.amazon.com/waf/pricing, read 2026-12-25): $0.01
+# per hour per protected resource (about $7.30 a month), $0.60 per million
+# requests, plus $5 per million requests that targeted Bot Control inspects.
+# The ACL, rule, subscription and challenge fees go away, and so does the
+# free million. Bot Control only inspects writes to /api/*.
 
 terraform {
   required_providers {
@@ -95,9 +98,9 @@ resource "aws_wafv2_web_acl" "sites" {
   # (the challenge rule is the check), but a web ACL only gets a JavaScript
   # integration URL (application_integration_url, the sites' challenge.js)
   # with a rule group that uses the SDK's tokens; the common level does not
-  # (checked in dev 2026-11-17). Scoped to /api/* so page loads are not
-  # inspected: Bot Control is billed per request inspected, and only the
-  # sites' form posts go to /api/*.
+  # (checked in dev 2026-11-17). Scoped like api-challenge to writes on
+  # /api/* (the sites' form posts): Bot Control is billed per request
+  # inspected, so page loads and reads are left out.
   rule {
     name     = "bot-control"
     priority = 3
@@ -117,16 +120,43 @@ resource "aws_wafv2_web_acl" "sites" {
           }
         }
 
+        # api-challenge's test. WAF allows one level less in here, so "not
+        # any of GET, HEAD, OPTIONS" is written as three nots.
         scope_down_statement {
-          byte_match_statement {
-            search_string         = "/api/"
-            positional_constraint = "STARTS_WITH"
-            field_to_match {
-              uri_path {}
+          and_statement {
+            statement {
+              byte_match_statement {
+                search_string         = "/api/"
+                positional_constraint = "STARTS_WITH"
+                field_to_match {
+                  uri_path {}
+                }
+                text_transformation {
+                  priority = 0
+                  type     = "NONE"
+                }
+              }
             }
-            text_transformation {
-              priority = 0
-              type     = "NONE"
+
+            dynamic "statement" {
+              for_each = ["GET", "HEAD", "OPTIONS"]
+              content {
+                not_statement {
+                  statement {
+                    byte_match_statement {
+                      search_string         = statement.value
+                      positional_constraint = "EXACTLY"
+                      field_to_match {
+                        method {}
+                      }
+                      text_transformation {
+                        priority = 0
+                        type     = "NONE"
+                      }
+                    }
+                  }
+                }
+              }
             }
           }
         }

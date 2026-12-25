@@ -171,8 +171,13 @@ tenant_purge_schedule      = "rate(1 hour)"
 # 24 months, cancelled quotes 12 months, receipts 7 years, suppression 36 months).
 data_retention_dry_run = true
 
-# DMARC aggregate reports (privacy-variables.tf). The mailbox must exist.
-dmarc_report_address = "dmarc@booqy.se"
+# DMARC aggregate reports (privacy-variables.tf). Empty until a mailbox exists:
+# the platform domain has no MX, so reports to it are lost.
+dmarc_report_address = ""
+
+# Mail policy of the bare domain: "monitor" (DMARC p=none) or "locked" (DMARC
+# p=reject and SPF -all). mail.<domain> has its own records either way.
+apex_mail_policy = "monitor"
 
 # Restaurant websites, one public repo site-<slug> per customer (sites.tf,
 # docs/CUSTOMER-SITE-RUNBOOK.md). Key isolation (owner 2026-11-15): this
