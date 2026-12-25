@@ -51,9 +51,23 @@ variable "data_retention_schedule" {
   default     = "cron(30 2 * * ? *)"
 }
 
+variable "apex_mail_policy" {
+  type        = string
+  description = "Mail policy of the bare platform domain: monitor or locked (network/platform-domain)."
+  sensitive   = false
+  default     = "monitor"
+}
+
+variable "apex_txt_records" {
+  type        = list(string)
+  description = "Every TXT value the bare platform domain must keep (site verifications)."
+  sensitive   = false
+  default     = []
+}
+
 variable "dmarc_report_address" {
   type        = string
-  description = "Mailbox for DMARC aggregate reports (rua) on the platform domain, e.g. dmarc@booqy.se. The mailbox must exist. Empty = no reports."
+  description = "Mailbox for DMARC aggregate reports (rua) for the platform domain and mail.<domain>. The mailbox must exist (the platform domain has no MX today). Empty = no reports."
   sensitive   = false
   default     = ""
 

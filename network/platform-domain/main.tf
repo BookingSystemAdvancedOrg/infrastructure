@@ -475,3 +475,42 @@ resource "aws_route53_record" "dmarc" {
   # p=none: reports only, nothing is rejected yet.
   records = [var.dmarc_report_address == "" ? "v=DMARC1; p=none;" : "v=DMARC1; p=none; rua=mailto:${var.dmarc_report_address};"]
 }
+
+# --- Email: the bare domain -----------------------------------------------------
+#
+# Nothing sends as @<domain>; only mail.<domain> does, and it keeps its own
+# records above. The _dmarc record also stops the *.<domain> wildcard from
+# answering for that name. apex_mail_policy "locked" tells receivers to
+# refuse mail from @<domain> and from subdomains without their own DMARC.
+
+locals {
+  apex_locked = var.apex_mail_policy == "locked"
+  apex_rua    = var.dmarc_report_address == "" ? "" : "rua=mailto:${var.dmarc_report_address};"
+  apex_dmarc = join(" ", compact([
+    local.apex_locked ? "v=DMARC1; p=reject; adkim=s; aspf=s;" : (local.apex_rua == "" ? "v=DMARC1; p=none" : "v=DMARC1; p=none;"),
+    local.apex_rua,
+  ]))
+  # One TXT record holds every value on the bare domain.
+  apex_txt = concat(var.apex_txt_records, local.apex_locked ? ["v=spf1 -all"] : [])
+}
+
+resource "aws_route53_record" "apex_dmarc" {
+  zone_id = aws_route53_zone.platform.zone_id
+  name    = "_dmarc.${var.platform_domain}"
+  type    = "TXT"
+  ttl     = 1800
+  records = [local.apex_dmarc]
+}
+
+# allow_overwrite adopts the record created by hand: apex_txt_records must
+# list every value already there, or it is removed.
+resource "aws_route53_record" "apex_txt" {
+  count = length(local.apex_txt) > 0 ? 1 : 0
+
+  zone_id         = aws_route53_zone.platform.zone_id
+  name            = var.platform_domain
+  type            = "TXT"
+  ttl             = 300
+  records         = local.apex_txt
+  allow_overwrite = true
+}
