@@ -12,6 +12,7 @@ override_resource {
   override_during = plan
   values = {
     domain_validation_options = []
+    arn                       = "arn:aws:acm:us-east-1:123456789012:certificate/abc"
   }
 }
 

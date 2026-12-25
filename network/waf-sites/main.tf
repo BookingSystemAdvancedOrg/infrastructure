@@ -120,6 +120,8 @@ resource "aws_wafv2_web_acl" "sites" {
           }
         }
 
+        # api-challenge's test. WAF allows one level less in here, so "not
+        # any of GET, HEAD, OPTIONS" is written as three nots.
         scope_down_statement {
           and_statement {
             statement {
@@ -136,24 +138,20 @@ resource "aws_wafv2_web_acl" "sites" {
               }
             }
 
-            statement {
-              not_statement {
-                statement {
-                  or_statement {
-                    dynamic "statement" {
-                      for_each = ["GET", "HEAD", "OPTIONS"]
-                      content {
-                        byte_match_statement {
-                          search_string         = statement.value
-                          positional_constraint = "EXACTLY"
-                          field_to_match {
-                            method {}
-                          }
-                          text_transformation {
-                            priority = 0
-                            type     = "NONE"
-                          }
-                        }
+            dynamic "statement" {
+              for_each = ["GET", "HEAD", "OPTIONS"]
+              content {
+                not_statement {
+                  statement {
+                    byte_match_statement {
+                      search_string         = statement.value
+                      positional_constraint = "EXACTLY"
+                      field_to_match {
+                        method {}
+                      }
+                      text_transformation {
+                        priority = 0
+                        type     = "NONE"
                       }
                     }
                   }

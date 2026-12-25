@@ -12,10 +12,12 @@ run "bot_control_inspects_only_api_writes" {
 
   assert {
     condition = (
-      jsonencode(one([for r in aws_wafv2_web_acl.sites.rule : r if r.name == "bot-control"]).statement[0].managed_rule_group_statement[0].scope_down_statement[0].and_statement)
-      == jsonencode(one([for r in aws_wafv2_web_acl.sites.rule : r if r.name == "api-challenge"]).statement[0].and_statement)
+      [for s in one([for r in aws_wafv2_web_acl.sites.rule : r if r.name == "bot-control"]).statement[0].managed_rule_group_statement[0].scope_down_statement[0].and_statement[0].statement :
+      s.byte_match_statement[0].search_string if length(s.byte_match_statement) == 1] == ["/api/"]
+      && [for s in one([for r in aws_wafv2_web_acl.sites.rule : r if r.name == "bot-control"]).statement[0].managed_rule_group_statement[0].scope_down_statement[0].and_statement[0].statement :
+      s.not_statement[0].statement[0].byte_match_statement[0].search_string if length(s.not_statement) == 1] == ["GET", "HEAD", "OPTIONS"]
     )
-    error_message = "Bot Control must inspect exactly what api-challenge challenges"
+    error_message = "Bot Control must inspect only writes to /api/*"
   }
 
   # Targeted and counting: the sites' integration URL depends on it.
