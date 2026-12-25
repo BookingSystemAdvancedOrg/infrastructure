@@ -2229,6 +2229,9 @@ module "lambda_releases" {
   environment     = var.env
   alert_topic_arn = module.alerts.topic_arn
 
+  # Throttled by its own small reservation, so it must not roll releases back
+  throttle_excluded_function = module.site_translate.function_name
+
   # prod: 10% of traffic for 5 minutes, then 100%, rolled back automatically
   # if the function's error alarm or the shared throttle alarm fires.
   # dev: all at once, no alarms (they are billed monthly even when idle);
