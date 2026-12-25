@@ -38,3 +38,8 @@ variable "catering_documents_bucket_arn" {
   description = "Catering documents bucket ARN (erasure deletes the guest's unlocked files under */offers/*)"
   type        = string
 }
+
+variable "stripe_secret_arn" {
+  description = "ARN of the platform Stripe key secret (erasure deletes the guest's Stripe Customer)"
+  type        = string
+}

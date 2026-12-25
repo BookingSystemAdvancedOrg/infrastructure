@@ -94,6 +94,7 @@ module "guest_privacy_role" {
   ]
   catering_history_table_arn    = module.catering_request_history.table_arn
   catering_documents_bucket_arn = module.catering_documents.bucket_arn
+  stripe_secret_arn             = module.platform_secrets.stripe_secret_arn
 }
 
 # The shared tenant-context read policy (the tenant check in for_jwt).
@@ -121,6 +122,9 @@ module "guest_privacy_fn" {
   catering_history_table_name  = module.catering_request_history.table_name
 
   catering_documents_bucket_name = module.catering_documents.bucket_name
+
+  stripe_secret_arn  = module.platform_secrets.stripe_secret_arn
+  stripe_api_version = var.stripe_api_version
 }
 
 # --- consent log access for existing functions --------------------------------
