@@ -2194,6 +2194,7 @@ module "silent_failures" {
     gift_cards = module.gift_cards.function_name
   }
   checkout_function_name     = module.payment_intent_fn.function_name
+  gift_cards_function_name   = module.gift_cards.function_name
   notification_function_name = module.notification_fn.function_name
   # Every function with STRIPE_SECRET_ARN whose code uses the application's
   # shared/stripe_client. Not platform-tenants: Booqy Console has its own client.

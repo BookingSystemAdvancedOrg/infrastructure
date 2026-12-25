@@ -21,7 +21,8 @@ variables {
     tickets = "dev-events-tickets"
     gifts   = "dev-gift-cards"
   }
-  checkout_function_name = "dev-payment-intent"
+  checkout_function_name   = "dev-payment-intent"
+  gift_cards_function_name = "dev-gift-cards"
   stripe_function_names = {
     payment-intent = "dev-payment-intent"
     mark-arrived   = "dev-mark-arrived"
@@ -230,5 +231,14 @@ run "gift_card_debit_not_given_back" {
       && aws_cloudwatch_metric_alarm.gift_card_reverse_failed.threshold == 1
     )
     error_message = "One gift card debit that could not be given back must alarm"
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.gift_card_debit_stuck.log_group_name == "/aws/lambda/dev-gift-cards"
+      && aws_cloudwatch_log_metric_filter.gift_card_debit_stuck.pattern == "GIFT_CARD_DEBIT_STUCK"
+      && aws_cloudwatch_log_metric_filter.gift_card_debit_stuck.metric_transformation[0].name == aws_cloudwatch_metric_alarm.gift_card_reverse_failed.metric_name
+    )
+    error_message = "A debit the nightly job can't settle must raise the same alarm"
   }
 }
