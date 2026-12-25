@@ -52,7 +52,7 @@ cross-tenant tests.
 | Tenants, domains, plans, Stripe account lookup | `tenant` table | `storage/dynamodb/tenant` |
 | Location → tenant | `location` table: PK `TENANT#<t>`, GSI `byLocationId` | `storage/dynamodb/location` |
 | User → tenant | `user` table: `tenantId`, GSI `byTenant` | `storage/dynamodb/user` |
-| Tenant identity | tenant pool, immutable `custom:tenant_id`, Essentials tier | `storage/cognito` |
+| Tenant identity | tenant pool, immutable `custom:tenant_id`, Essentials tier, optional two-step login (authenticator app) | `storage/cognito` |
 | Claims in tokens | `pre-token-generation` (zip, infra-owned) adds `tenant_id`, `role` | `compute/lambda/pre-token-generation` |
 | Operator identity | operator pool, MFA, hosted login, `platform/admin` scope | `storage/cognito-platform` |
 | Shared read access for the tenant check | `tenant-context-read` managed policy on every app role | `security/iam/tenant-context` |

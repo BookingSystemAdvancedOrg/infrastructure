@@ -141,3 +141,15 @@ run "dev_without_allowlist_gets_no_grant" {
     error_message = "An empty allowlist must create no dev twin policy"
   }
 }
+
+run "the_console_may_reset_two_step_login_in_the_restaurant_pool_only" {
+  command = plan
+
+  assert {
+    condition = join(",", [
+      for s in jsondecode(aws_iam_role_policy.cognito.policy).Statement : s.Resource
+      if contains(s.Action, "cognito-idp:AdminSetUserMFAPreference")
+    ]) == var.tenant_user_pool_arn
+    error_message = "AdminSetUserMFAPreference belongs to the restaurant pool and never to the operators' own"
+  }
+}

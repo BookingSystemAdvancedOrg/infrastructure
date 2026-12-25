@@ -100,7 +100,15 @@ resource "aws_cognito_user_pool" "this" {
   username_attributes      = ["email"]
   auto_verified_attributes = ["email"]
 
-  mfa_configuration = "OFF"
+  # Two-step login, optional: only a user who turned it on in the admin app
+  # (manage-auth /auth/mfa/*) is asked for a code from an authenticator app.
+  # Never "ON": that locks out everyone without one. An update in place. The
+  # way back after a lost phone is "Reset two-step login" in Booqy Console.
+  mfa_configuration = "OPTIONAL"
+
+  software_token_mfa_configuration {
+    enabled = true
+  }
 
   password_policy {
     minimum_length    = 8
