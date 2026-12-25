@@ -160,3 +160,23 @@ resource "aws_iam_role_policy" "notification_invoke" {
     ]
   })
 }
+
+# Whether the month's SMS allowance is used up (SMSMONTH# rows,
+# shared/sms_quota.py): staff are told "Har fått besked" only when an SMS
+# could be sent. Read only; notification does the counting.
+resource "aws_iam_role_policy" "finance_sms_month_read" {
+  name = "finance-sms-month-read"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ReadSmsMonth"
+        Effect   = "Allow"
+        Action   = "dynamodb:GetItem"
+        Resource = var.finance_table_arn
+      }
+    ]
+  })
+}
