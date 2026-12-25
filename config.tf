@@ -2135,6 +2135,7 @@ module "alerts" {
   dlq_queue_names         = module.dead_letter.queue_names
   replay_function_name    = module.dlq_replay_fn.function_name
   replay_interval_minutes = var.dlq_replay_interval_minutes
+  scheduled_jobs          = local.scheduled_jobs
 
   sms_monthly_spend_limit_usd        = var.sms_monthly_spend_limit_usd
   sms_delivery_logging               = var.sms_delivery_logging

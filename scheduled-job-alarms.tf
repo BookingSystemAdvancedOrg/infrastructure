@@ -11,8 +11,14 @@
 # FunctionName alone sums all versions and aliases. Lambda timestamps a
 # datapoint at the start of the invocation, so a run that times out lands
 # up to `timeout` seconds in the past: the window covers that.
+#
+# silent_after: no invocation at all in that many periods in a row (seconds)
+# emails too, from monitoring/alerts/silent-jobs.tf. The daily jobs get 27
+# hours: one run plus 3 hours of slack.
 
 locals {
+  daily_silent_after = { period = 3600, evaluation = 27 }
+
   scheduled_jobs = {
     "reservation-reminders" = {
       function_name = module.reservation_reminders_fn.function_name
@@ -21,31 +27,37 @@ locals {
       period        = 900
       evaluation    = 3
       datapoints    = 2
+      silent_after  = { period = 900, evaluation = 3 }
     }
     "data-retention" = {
       function_name = module.data_retention_fn.function_name
       timeout       = module.data_retention_fn.timeout
       action        = "Personal data past its retention period may not have been removed. Check its logs; the next nightly run continues."
+      silent_after  = local.daily_silent_after
     }
     "tenant-purge" = {
       function_name = module.tenant_purge_fn.function_name
       timeout       = module.tenant_purge_fn.timeout
       action        = "Offboarded restaurants' data may not have been purged. Check its logs; the next run continues."
+      silent_after  = local.daily_silent_after
     }
     "insights-rollup" = {
       function_name = module.insights_rollup_fn.function_name
       timeout       = module.insights_rollup_fn.timeout
       action        = "Statistik in the admin app may be out of date. Check its logs; the next nightly run recomputes the last days."
+      silent_after  = local.daily_silent_after
     }
     "finance-rollup" = {
       function_name = module.finance_rollup_fn.function_name
       timeout       = module.finance_rollup_fn.timeout
       action        = "Finance figures may be missing a day. Check its logs; Rebuild in Booqy Console reruns a date range."
+      silent_after  = local.daily_silent_after
     }
     "marketing-send" = {
       function_name = module.marketing.function_names["marketing-send"]
       timeout       = module.marketing.function_timeouts["marketing-send"]
       action        = "Due campaigns may not be sending. Check its logs; the next run (every 2 minutes) continues."
+      silent_after  = { period = 300, evaluation = 3 }
     }
   }
 }

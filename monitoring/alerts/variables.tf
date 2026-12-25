@@ -34,6 +34,16 @@ variable "replay_interval_minutes" {
   sensitive   = false
 }
 
+variable "scheduled_jobs" {
+  description = "Scheduled jobs (root scheduled-job-alarms.tf) - one with silent_after alarms when it has no invocation in that many periods (seconds) in a row"
+  type = map(object({
+    function_name = string
+    silent_after  = optional(object({ period = number, evaluation = number }))
+  }))
+  sensitive = false
+  default   = {}
+}
+
 variable "sms_monthly_spend_limit_usd" {
   description = "Account-wide monthly SMS spend limit in USD (aws_sns_sms_preferences) - can't exceed the account's SMS quota; alarmed at 80%. null = the account's SMS settings aren't managed here"
   type        = number

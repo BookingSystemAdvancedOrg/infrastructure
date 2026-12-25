@@ -182,8 +182,8 @@ resource "aws_lambda_permission" "uptime" {
 }
 
 # One alarm per check. Missing data is healthy here so a fresh alarm does
-# not page before the first run; the checker itself failing is the alarm
-# below.
+# not page before the first run. The checker itself failing is the alarm
+# below; the checker not running at all is uptime-check in silent-jobs.tf.
 resource "aws_cloudwatch_metric_alarm" "uptime" {
   for_each = local.uptime_checks
 

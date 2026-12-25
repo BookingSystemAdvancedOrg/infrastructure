@@ -94,6 +94,49 @@ run "the_replay_must_keep_failing" {
   }
 }
 
+run "a_job_that_stops_running_alarms" {
+  command = plan
+
+  variables {
+    scheduled_jobs = {
+      marketing-send = { function_name = "dev-marketing-send", silent_after = { period = 300, evaluation = 3 } }
+      tenant-purge   = { function_name = "dev-tenant-purge", silent_after = { period = 3600, evaluation = 27 } }
+      not-scheduled  = { function_name = "dev-not-scheduled" }
+    }
+  }
+
+  assert {
+    condition = { for k, a in aws_cloudwatch_metric_alarm.job_silent : k => [a.dimensions.FunctionName, a.period, a.evaluation_periods] } == {
+      dlq-replay     = ["dev-dlq-replay", 900, 3]
+      marketing-send = ["dev-marketing-send", 300, 3]
+      tenant-purge   = ["dev-tenant-purge", 3600, 27]
+      uptime-check   = ["dev-uptime-check", 300, 3]
+    }
+    error_message = "Every scheduled job needs its own silence alarm, and a job without a schedule none"
+  }
+
+  assert {
+    condition = alltrue([
+      for a in aws_cloudwatch_metric_alarm.job_silent :
+      a.treat_missing_data == "breaching" && a.metric_name == "Invocations" && a.statistic == "Sum" && a.threshold == 1 && a.comparison_operator == "LessThanThreshold"
+    ])
+    error_message = "No invocations sends no data: missing data must alarm"
+  }
+}
+
+run "no_uptime_schedule_no_silence_alarm" {
+  command = plan
+
+  variables {
+    uptime_check_enabled = false
+  }
+
+  assert {
+    condition     = keys(aws_cloudwatch_metric_alarm.job_silent) == ["dlq-replay"]
+    error_message = "A schedule that is off must not alarm"
+  }
+}
+
 run "the_public_site_has_its_own_check" {
   command = plan
 
