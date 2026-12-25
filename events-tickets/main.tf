@@ -97,7 +97,7 @@ resource "aws_dynamodb_table" "this" {
     type = "S"
   }
 
-  # Guest list per occurrence (TICKET rows); sparse HOLD and JOBS rows for the sweep.
+  # Guest list per occurrence (TICKET rows); sparse HOLD, MAILS, REFUNDS and JOBS rows for the sweep.
   global_secondary_index {
     name            = "byOccurrence"
     projection_type = "ALL"
@@ -423,4 +423,39 @@ resource "aws_cloudwatch_metric_alarm" "refund_stuck" {
   }
 
   depends_on = [aws_cloudwatch_log_metric_filter.refund_stuck]
+}
+
+# Tickets were issued and notification has not taken their e-mail for an hour. The sweep
+# tries every 5 minutes and logs {"alert": "TICKETS_NOT_SENT", ...} once per order.
+resource "aws_cloudwatch_log_metric_filter" "tickets_not_sent" {
+  name           = "${local.function_name}-tickets-not-sent"
+  log_group_name = aws_cloudwatch_log_group.fn.name
+  pattern        = "TICKETS_NOT_SENT"
+
+  metric_transformation {
+    name          = "TicketsNotSent"
+    namespace     = "Booqy/EventsTickets"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "tickets_not_sent" {
+  alarm_name          = "${local.function_name}-tickets-not-sent"
+  alarm_description   = "A guest has tickets and no e-mail with them: notification has not taken it for an hour. Search the events-tickets logs for TICKETS_NOT_SENT (tenantId, orderId) and not_sent_yet (why). The sweep keeps trying, so fixing notification is enough."
+  namespace           = "Booqy/EventsTickets"
+  metric_name         = "TicketsNotSent"
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.tickets_not_sent]
 }

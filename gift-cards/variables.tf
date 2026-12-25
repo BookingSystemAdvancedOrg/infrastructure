@@ -28,6 +28,15 @@ variable "user_table_name" {
   type = string
 }
 
+variable "order_table_name" {
+  description = "Orders: the nightly job reads whether an order that took money from a card came through"
+  type        = string
+}
+
+variable "order_table_arn" {
+  type = string
+}
+
 variable "stripe_secret_arn" {
   description = "Platform Stripe key (PaymentIntents and refunds on the connected account)"
   type        = string

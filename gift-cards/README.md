@@ -13,7 +13,8 @@ Bokföring. **VAT treatment (multi-purpose voucher) needs accountant review.**
   state; never output); nightly schedule 02:30 Europe/Stockholm
   and its invoke role; Errors alarm.
 - IAM (new role only, **owner to approve**): own table + both GSIs;
-  GetSecretValue on the pepper and the platform Stripe key; UpdateItem on the request-guard table; `lambda:InvokeFunction` on
+  GetItem on the orders table (the nightly job: did the order a card
+  was debited for come through?); GetSecretValue on the pepper and the platform Stripe key; UpdateItem on the request-guard table; `lambda:InvokeFunction` on
   `notification:live` (code email); `events:PutEvents` with
   `events:source = booqy.gift-cards`; the tenant-context and staff-check
   read policies (wiring). Scheduler role: invoke `gift-cards:live`.
