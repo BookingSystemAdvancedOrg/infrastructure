@@ -225,6 +225,11 @@ resource "aws_cloudfront_distribution" "this" {
     target_origin_id       = "menu-image"
     viewer_protocol_policy = "redirect-to-https"
     cache_policy_id        = "658327ea-f89d-4fab-a63d-7e88639e58f6" # AWS managed "CachingOptimized"
+
+    function_association {
+      event_type   = "viewer-response"
+      function_arn = var.menu_image_cache_function_arn
+    }
   }
 
   # SPA routing is the spa_routing function on the default behavior, not

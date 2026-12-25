@@ -5,9 +5,10 @@ variable "environment" {
 }
 
 variable "functions" {
-  description = "Container-image Lambdas released through CodeDeploy: map of function name to its alias name"
+  description = "Container-image Lambdas released through CodeDeploy: map of function name to its alias name. error_rate_alarm = true rolls back on an error rate instead of an error count"
   type = map(object({
-    alias_name = string
+    alias_name       = string
+    error_rate_alarm = optional(bool, false)
   }))
   sensitive = false
 }
@@ -38,7 +39,7 @@ variable "traffic_shift_interval_minutes" {
 }
 
 variable "rollback_alarms_enabled" {
-  description = "Create the per-function error-rate and throttle alarms and roll releases back when they fire. Each alarm is billed monthly even when idle, so this is meant for prod only"
+  description = "Create the per-function error alarms and the shared throttle alarm and roll releases back when they fire. Each alarm is billed monthly even when idle, so this is meant for prod only"
   type        = bool
   sensitive   = false
 }
@@ -50,21 +51,21 @@ variable "alert_topic_arn" {
 }
 
 variable "error_rate_threshold_percent" {
-  description = "Error rate (%) on a function's live alias, within one minute, that rolls a release back"
+  description = "Error rate (%) on a function's live alias, within one minute, that rolls a release back (functions with error_rate_alarm)"
   type        = number
   default     = 5
   sensitive   = false
 }
 
 variable "min_errors" {
-  description = "Errors needed in a minute before the error rate counts - stops a single error at very low traffic from rolling a release back"
+  description = "Errors in a minute on a live alias that roll a release back (with error_rate_alarm: before the rate counts). Stops a single error from rolling a release back"
   type        = number
   default     = 3
   sensitive   = false
 }
 
 variable "throttle_threshold" {
-  description = "Throttled invocations on a live alias, within one minute, that roll a release back"
+  description = "Throttled invocations in the whole account, within one minute, that roll a release back"
   type        = number
   default     = 5
   sensitive   = false
