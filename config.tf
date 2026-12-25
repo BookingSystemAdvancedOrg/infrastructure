@@ -2140,6 +2140,9 @@ module "alerts" {
   replay_interval_minutes = var.dlq_replay_interval_minutes
   scheduled_jobs          = local.scheduled_jobs
 
+  # The daily invoicing and dunning runs, counted from this log
+  finance_task_log_group_name = module.platform_tenants_fn.log_group_name
+
   lambda_concurrency_quota = var.lambda_concurrency_quota
 
   sms_monthly_spend_limit_usd        = var.sms_monthly_spend_limit_usd
@@ -2228,6 +2231,9 @@ module "lambda_releases" {
   source          = "./orchestration/lambda-releases"
   environment     = var.env
   alert_topic_arn = module.alerts.topic_arn
+
+  # Throttled by its own small reservation, so it must not roll releases back
+  throttle_excluded_function = module.site_translate.function_name
 
   # prod: 10% of traffic for 5 minutes, then 100%, rolled back automatically
   # if the function's error alarm or the shared throttle alarm fires.

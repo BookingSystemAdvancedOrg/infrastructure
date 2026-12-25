@@ -24,6 +24,8 @@ variables {
   traffic_shift_type      = "TimeBasedCanary"
   rollback_alarms_enabled = true
   alert_topic_arn         = "arn:aws:sns:eu-north-1:123456789012:platform-alerts"
+
+  throttle_excluded_function = "site-translate"
   functions = {
     get-menu       = { alias_name = "live" }
     payment-intent = { alias_name = "live", error_rate_alarm = true }
@@ -43,13 +45,18 @@ run "every_group_watches_its_errors_and_the_shared_throttles" {
 
   assert {
     condition = (
-      aws_cloudwatch_metric_alarm.lambda_throttles[0].metric_name == "Throttles"
-      && aws_cloudwatch_metric_alarm.lambda_throttles[0].dimensions == null
-      && aws_cloudwatch_metric_alarm.lambda_throttles[0].statistic == "Sum"
-      && aws_cloudwatch_metric_alarm.lambda_throttles[0].period == 60
+      one([for q in aws_cloudwatch_metric_alarm.lambda_throttles[0].metric_query : q.expression if q.return_data == true]) == "SUM([total, -excluded])"
       && aws_cloudwatch_metric_alarm.lambda_throttles[0].threshold == 5
     )
-    error_message = "One account-wide throttle alarm: 5 in a minute"
+    error_message = "One account-wide throttle alarm: 5 in a minute, without the excluded function"
+  }
+
+  assert {
+    condition = {
+      for q in aws_cloudwatch_metric_alarm.lambda_throttles[0].metric_query :
+      q.id => "${q.metric[0].metric_name} ${q.metric[0].stat} ${q.metric[0].period} ${try(q.metric[0].dimensions.FunctionName, "all")}" if q.return_data != true
+    } == { total = "Throttles Sum 60 all", excluded = "Throttles Sum 60 site-translate" }
+    error_message = "The translator's own throttles are subtracted from the account's"
   }
 
   assert {

@@ -42,3 +42,50 @@ resource "aws_cloudwatch_metric_alarm" "job_silent" {
     Environment = var.environment
   }
 }
+
+# The daily finance tasks of platform-tenants. The function also serves the
+# console's API calls, so invocations say nothing: each finished run is counted
+# from its log line ({"financeTask": "invoice", "result": "done"}). Nothing
+# counted in 27 hours emails. No default_value: no run means no data.
+locals {
+  finance_tasks = {
+    invoice = "Restaurants are not invoiced."
+    dunning = "No reminders, suspensions or Free plan changes happen."
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "finance_task_done" {
+  for_each = local.finance_tasks
+
+  name           = "${local.prefix}finance-${each.key}-done"
+  log_group_name = var.finance_task_log_group_name
+  pattern        = "\"financeTask\" \"${each.key}\" \"done\""
+
+  metric_transformation {
+    name      = "FinanceTaskDone-${each.key}"
+    namespace = "Booqy/${var.environment}"
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "finance_task_silent" {
+  for_each = local.finance_tasks
+
+  alarm_name        = "${local.prefix}finance-${each.key}-silent"
+  alarm_description = "The daily ${each.key} run has not finished for 27 hours. ${each.value} Check the schedule, its role, the live alias and the platform-tenants log; the next run catches up."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = aws_cloudwatch_log_metric_filter.finance_task_done[each.key].metric_transformation[0].name
+
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 27
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  treat_missing_data  = "breaching"
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}

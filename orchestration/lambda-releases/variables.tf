@@ -65,8 +65,14 @@ variable "min_errors" {
 }
 
 variable "throttle_threshold" {
-  description = "Throttled invocations in the whole account, within one minute, that roll a release back"
+  description = "Throttled invocations in the whole account (without throttle_excluded_function), within one minute, that roll a release back"
   type        = number
   default     = 5
+  sensitive   = false
+}
+
+variable "throttle_excluded_function" {
+  description = "Function left out of the shared throttle alarm: one that its own reserved concurrency throttles while the account has room (site-translate)"
+  type        = string
   sensitive   = false
 }

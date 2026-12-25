@@ -196,3 +196,9 @@ variable "cloudfront_min_requests" {
   sensitive   = false
   default     = 20
 }
+
+variable "finance_task_log_group_name" {
+  description = "Log group of platform-tenants, where the daily invoice and dunning runs log that they finished"
+  type        = string
+  sensitive   = false
+}

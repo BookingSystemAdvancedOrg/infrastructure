@@ -27,3 +27,8 @@ output "alias_invoke_arn" {
   description = "Invoke ARN of the live alias - for API Gateway integrations"
   value       = aws_lambda_alias.live.invoke_arn
 }
+
+output "log_group_name" {
+  description = "The function's log group (the finished daily finance tasks are counted from it)"
+  value       = aws_cloudwatch_log_group.this.name
+}
