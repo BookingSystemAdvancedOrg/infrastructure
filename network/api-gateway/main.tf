@@ -34,6 +34,43 @@ resource "aws_apigatewayv2_api" "this" {
   }
 }
 
+# One line per request, to see which route failed and why. Never the path,
+# query, address or headers: they can hold a guest's token or personal data.
+locals {
+  access_log_format = {
+    requestId               = "$context.requestId"
+    requestTime             = "$context.requestTime"
+    httpMethod              = "$context.httpMethod"
+    routeKey                = "$context.routeKey"
+    status                  = "$context.status"
+    responseLatency         = "$context.responseLatency"
+    integrationLatency      = "$context.integrationLatency"
+    integrationStatus       = "$context.integrationStatus"
+    integrationErrorMessage = "$context.integrationErrorMessage"
+    errorMessage            = "$context.error.message"
+  }
+
+  # Booking and ordering: two 5xx in 5 minutes on these alarm
+  # (monitoring/alerts). Read from the routes, so a renamed key fails the plan.
+  critical_route_keys = [
+    aws_apigatewayv2_route.create_pending_reservation["POST /locations/{locationId}/reservations"].route_key,
+    aws_apigatewayv2_route.create_pending_reservation["POST /locations/{locationId}/holds"].route_key,
+    aws_apigatewayv2_route.payment_intent.route_key,
+    aws_apigatewayv2_route.get_availability.route_key,
+    aws_apigatewayv2_route.get_reservation["GET /locations/{locationId}/reservations"].route_key,
+    aws_apigatewayv2_route.manage_order_collection["GET"].route_key,
+  ]
+}
+
+resource "aws_cloudwatch_log_group" "access" {
+  name              = "/aws/apigateway/${local.api_name}"
+  retention_in_days = 14
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
 # HTTP APIs need at least one stage to actually be invocable.
 # auto_deploy means route/integration changes go live without a separate
 # "create deployment" step - the appropriate choice here since this whole
@@ -42,6 +79,11 @@ resource "aws_apigatewayv2_stage" "this" {
   api_id      = aws_apigatewayv2_api.this.id
   name        = "$default"
   auto_deploy = true
+
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.access.arn
+    format          = jsonencode(local.access_log_format)
+  }
 
   # Throttling (steady requests per second / burst): a ceiling on how hard
   # anyone can push the API - and through it Lambda, DynamoDB and the

@@ -55,6 +55,55 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
   }
 }
 
+# One booking or order route failing is far below 5% of all requests, so the
+# rate above misses it. Counted from the API's access log.
+resource "aws_cloudwatch_log_metric_filter" "critical_route_5xx" {
+  name           = "${local.prefix}critical-route-5xx"
+  log_group_name = var.api_access_log_group_name
+  pattern        = "{ ($.status = \"5*\") && (${join(" || ", [for key in var.critical_route_keys : "($.routeKey = \"${key}\")"])}) }"
+
+  metric_transformation {
+    name          = "CriticalRoute5xx"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "critical_route_5xx" {
+  alarm_name        = "${local.prefix}critical-route-5xx"
+  alarm_description = "Booking or ordering answered 5xx at least twice per 5 minutes, for 10 of the last 15 minutes: guests cannot book or order, or staff cannot see it. Run the saved Logs Insights query '${aws_cloudwatch_query_definition.errors_by_route.name}' to see which route, then check that function's log. After a release, roll it back (docs/RELEASES.md)."
+  namespace         = "Booqy/${var.environment}"
+  metric_name       = "CriticalRoute5xx"
+
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 2
+  treat_missing_data  = "notBreaching"
+
+  alarm_actions = [aws_sns_topic.alerts.arn]
+
+  tags = {
+    Environment = var.environment
+  }
+
+  depends_on = [aws_cloudwatch_log_metric_filter.critical_route_5xx]
+}
+
+resource "aws_cloudwatch_query_definition" "errors_by_route" {
+  name            = "${local.prefix}api/errors by route, last hour"
+  log_group_names = [var.api_access_log_group_name]
+  query_string    = <<-EOT
+    # Set the time range to 1h.
+    filter status like /^[45]/
+    | stats count(*) as errors, latest(integrationErrorMessage) as integrationError, latest(errorMessage) as apiError by routeKey, status
+    | sort errors desc
+  EOT
+}
+
 # p99 over 5 minutes: cold starts of the container-image Lambdas are a few
 # seconds, so the threshold sits above them and two of three periods must
 # breach - a release that doubled every response time, not a single cold

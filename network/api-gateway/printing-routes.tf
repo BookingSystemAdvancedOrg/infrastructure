@@ -14,8 +14,8 @@
 #   DELETE /print/cloudprnt/{deviceId}   confirm printed / report an error
 #   POST   /print/epson/{deviceId}       Epson Server Direct Print: GetRequest
 #                                        (ePOS-Print XML out) and SetResponse
-# The stage has no access log, so a ?k= secret (fallback for firmware
-# without Basic auth) is never written anywhere by API Gateway.
+# The stage's access log holds the route key, never the path or query, so a
+# ?k= secret (fallback for firmware without Basic auth) is not written there.
 
 resource "aws_apigatewayv2_integration" "print_jobs" {
   api_id                 = aws_apigatewayv2_api.this.id

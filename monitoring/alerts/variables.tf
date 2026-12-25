@@ -69,6 +69,18 @@ variable "api_name" {
   sensitive   = false
 }
 
+variable "api_access_log_group_name" {
+  description = "Log group of the HTTP API's access log (network/api-gateway)"
+  type        = string
+  sensitive   = false
+}
+
+variable "critical_route_keys" {
+  description = "Route keys whose 5xx alarm on their own (network/api-gateway critical_route_keys)"
+  type        = list(string)
+  sensitive   = false
+}
+
 variable "api_endpoint" {
   description = "Base invoke URL of the HTTP API - the uptime check calls <api_endpoint>/site-config"
   type        = string

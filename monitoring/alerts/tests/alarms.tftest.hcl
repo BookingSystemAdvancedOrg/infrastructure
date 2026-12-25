@@ -22,6 +22,32 @@ variables {
   shared_site_url             = "https://public.example.se"
   admin_app_url               = "https://admin.example.se"
   smoke_test_host             = "anar.example.se"
+  api_access_log_group_name   = "/aws/apigateway/dev-api"
+  critical_route_keys         = ["POST /order", "GET /locations/{locationId}/orders"]
+}
+
+run "a_failing_booking_or_order_route_alarms" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.critical_route_5xx.pattern == "{ ($.status = \"5*\") && (($.routeKey = \"POST /order\") || ($.routeKey = \"GET /locations/{locationId}/orders\")) }"
+      && aws_cloudwatch_log_metric_filter.critical_route_5xx.log_group_name == "/aws/apigateway/dev-api"
+    )
+    error_message = "Every critical route's 5xx must be counted from the access log"
+  }
+
+  assert {
+    condition = (
+      aws_cloudwatch_metric_alarm.critical_route_5xx.metric_name == aws_cloudwatch_log_metric_filter.critical_route_5xx.metric_transformation[0].name
+      && aws_cloudwatch_metric_alarm.critical_route_5xx.threshold == 2
+      && aws_cloudwatch_metric_alarm.critical_route_5xx.period == 300
+      && aws_cloudwatch_metric_alarm.critical_route_5xx.datapoints_to_alarm == 2
+      && aws_cloudwatch_metric_alarm.critical_route_5xx.evaluation_periods == 3
+      && aws_cloudwatch_metric_alarm.critical_route_5xx.treat_missing_data == "notBreaching"
+    )
+    error_message = "Two 5xx per 5 minutes in 2 of 3 periods must mail"
+  }
 }
 
 run "a_few_slow_requests_do_not_alarm" {
