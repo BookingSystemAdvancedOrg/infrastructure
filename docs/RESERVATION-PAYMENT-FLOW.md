@@ -80,11 +80,8 @@ link in an SMS, the same flow the AI phone agent uses. 0 kr is charged.
 ```
 1. Staff book (admin, source "phone", guarantee "sms")
    create-pending-reservation POST /locations/{l}/reservations/manual (JWT):
-     card needed only when the location policy covers the party, the
-     location's phoneGuarantee is not "skip" (read only when the function
-     has PHONE_AGENT_TABLE_NAME, which this repo does not set today), and
-     the booking starts at
-     least 47 min ahead (the 32 min hold plus a 15 min buffer);
+     card needed only when the location policy covers the party and the
+     booking starts at least 47 min ahead (the 32 min hold plus a 15 min buffer);
      otherwise reserved at once (201 guaranteeSkipped "too_soon" for the
      lead rule)
      checks before any Stripe call: guest's own Nordic mobile number,
@@ -127,7 +124,10 @@ purpose card_needed) and texts the short /k/ link through notification:live
 (RequestResponse). IAM: mark-arrived's role gets lambda:InvokeFunction on
 the notification live alias ARN only (security/iam/mark-arrived,
 send-card-link-sms); its env gets NOTIFICATION_FUNCTION_NAME and
-SHORT_LINK_BASE. setup_intent.succeeded (stripe-webhook, reservation table
+SHORT_LINK_BASE. It also reads (GetItem on the finance table,
+finance-sms-month-read) whether the month's SMS allowance is used up, so
+staff see "Har fått besked" only when an SMS could be sent.
+setup_intent.succeeded (stripe-webhook, reservation table
 only) attaches the card to the reserved booking. Application:
 docs/RESERVATIONS.md "Changing the party".
 

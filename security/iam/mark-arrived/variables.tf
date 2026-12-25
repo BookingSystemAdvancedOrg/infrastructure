@@ -39,3 +39,9 @@ variable "notification_function_arn" {
   type        = string
   sensitive   = false
 }
+
+variable "finance_table_arn" {
+  description = "ARN of the finance DynamoDB table (GetItem: this month's SMS count)"
+  type        = string
+  sensitive   = false
+}

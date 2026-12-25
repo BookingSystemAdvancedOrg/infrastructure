@@ -93,6 +93,37 @@ resource "aws_iam_role_policy" "data" {
   })
 }
 
+# Erasure deletes a guest's unlocked catering offer files, every version
+# (application functions/guest-privacy _delete_offer_files). Only offers/:
+# signed/ and invoices/ are never listed or deleted here, and no
+# s3:BypassGovernanceRetention, so a locked version stays until its lock ends.
+resource "aws_iam_role_policy" "offer_files" {
+  name = "guest-privacy-offer-files"
+  role = aws_iam_role.this.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid      = "ListOfferFileVersions"
+        Effect   = "Allow"
+        Action   = "s3:ListBucketVersions"
+        Resource = var.catering_documents_bucket_arn
+        Condition = {
+          StringLike = { "s3:prefix" = "*/offers/*" }
+        }
+      },
+      {
+        # GetObjectRetention: tells a locked file (stays, is counted) from a real refusal.
+        Sid      = "DeleteOfferFileVersions"
+        Effect   = "Allow"
+        Action   = ["s3:DeleteObjectVersion", "s3:GetObjectRetention"]
+        Resource = "${var.catering_documents_bucket_arn}/*/offers/*"
+      },
+    ]
+  })
+}
+
 resource "aws_iam_role_policy" "logs" {
   name = "cloudwatch-logs"
   role = aws_iam_role.this.id

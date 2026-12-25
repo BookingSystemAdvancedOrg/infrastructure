@@ -47,6 +47,7 @@ resource "aws_lambda_function" "this" {
       CATERING_TABLE_NAME    = var.catering_requests_table_name
 
       CATERING_REQUEST_HISTORY_TABLE_NAME = var.catering_history_table_name
+      CATERING_DOCUMENTS_BUCKET_NAME      = var.catering_documents_bucket_name # erasure: unlocked offer files
     }, var.retention_env)
   }
 
