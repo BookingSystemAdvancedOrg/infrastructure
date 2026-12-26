@@ -50,7 +50,7 @@ locals {
     errorMessage            = "$context.error.message"
   }
 
-  # Booking and ordering: two 5xx in 5 minutes on these alarm
+  # Sign-in, booking and ordering: two 5xx in 5 minutes on these alarm
   # (monitoring/alerts). Read from the routes, so a renamed key fails the plan.
   critical_route_keys = [
     aws_apigatewayv2_route.create_pending_reservation["POST /locations/{locationId}/reservations"].route_key,
@@ -59,6 +59,8 @@ locals {
     aws_apigatewayv2_route.get_availability.route_key,
     aws_apigatewayv2_route.get_reservation["GET /locations/{locationId}/reservations"].route_key,
     aws_apigatewayv2_route.manage_order_collection["GET"].route_key,
+    aws_apigatewayv2_route.manage_auth_login.route_key,
+    aws_apigatewayv2_route.manage_auth_refresh.route_key,
   ]
 }
 

@@ -165,21 +165,50 @@ resource "aws_cloudwatch_metric_alarm" "error_rate" {
   }
 }
 
+# Every function's throttles except the guest site translator's: it has a small
+# reservation of its own (site-translate), so it is throttled while the account
+# has free capacity. It alarms by itself, outside the deployment groups.
+# SUM of the two series and not FILL: with no translator data at all the total
+# still counts.
 resource "aws_cloudwatch_metric_alarm" "lambda_throttles" {
   count = var.rollback_alarms_enabled ? 1 : 0
 
   alarm_name          = "${local.prefix}lambda-throttles"
-  alarm_description   = "Lambda calls are being throttled (account-wide): check which function in the Throttles metric, then the account's concurrency. Fails/rolls back any release in progress."
-  namespace           = "AWS/Lambda"
-  metric_name         = "Throttles"
-  statistic           = "Sum"
-  period              = 60
+  alarm_description   = "Lambda calls are being throttled (not counting ${var.throttle_excluded_function}, which has its own alarm): check which function in the Throttles metric, then the account's concurrency. Fails/rolls back any release in progress."
   comparison_operator = "GreaterThanOrEqualToThreshold"
   threshold           = var.throttle_threshold
   evaluation_periods  = 1
   datapoints_to_alarm = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alert_topic_arn]
+
+  metric_query {
+    id          = "others"
+    expression  = "SUM([total, -excluded])"
+    label       = "Throttles without ${var.throttle_excluded_function}"
+    return_data = true
+  }
+
+  metric_query {
+    id = "total"
+    metric {
+      namespace   = "AWS/Lambda"
+      metric_name = "Throttles"
+      period      = 60
+      stat        = "Sum"
+    }
+  }
+
+  metric_query {
+    id = "excluded"
+    metric {
+      namespace   = "AWS/Lambda"
+      metric_name = "Throttles"
+      period      = 60
+      stat        = "Sum"
+      dimensions  = { FunctionName = var.throttle_excluded_function }
+    }
+  }
 
   tags = {
     Environment = var.environment

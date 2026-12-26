@@ -27,3 +27,8 @@ output "alias_invoke_arn" {
   description = "Invoke ARN of the live alias - for API Gateway integrations"
   value       = aws_lambda_alias.live.invoke_arn
 }
+
+output "sms_parts_per_month" {
+  description = "SMS_PLATFORM_PARTS_PER_MONTH (\"\" = no cap), for functions that tell staff whether an SMS could be sent"
+  value       = local.sms_parts_per_month
+}

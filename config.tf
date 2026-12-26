@@ -418,6 +418,7 @@ module "mark_arrived_role" {
   # The card link SMS of a booking that grew past the card threshold
   # (lambda:InvokeFunction on the live alias only).
   notification_function_arn = module.notification_fn.alias_arn
+  finance_table_arn         = module.finance.table_arn # this month's SMS count (GetItem)
 }
 module "create_location_role" {
   source             = "./security/iam/create-location"
@@ -1636,6 +1637,8 @@ module "mark_arrived_fn" {
   # invoke) with the short /k/ link (get-reservation, through the admin app's /api).
   notification_function_arn = module.notification_fn.alias_arn
   short_link_base           = "${local.admin_app_url}/api/k"
+  finance_table_name        = module.finance.table_name
+  sms_parts_per_month       = module.notification_fn.sms_parts_per_month
 }
 module "no_show_check_fn" {
   source                         = "./compute/lambda/no-show-check"
@@ -2137,6 +2140,9 @@ module "alerts" {
   replay_interval_minutes = var.dlq_replay_interval_minutes
   scheduled_jobs          = local.scheduled_jobs
 
+  # The daily invoicing and dunning runs, counted from this log
+  finance_task_log_group_name = module.platform_tenants_fn.log_group_name
+
   lambda_concurrency_quota = var.lambda_concurrency_quota
 
   sms_monthly_spend_limit_usd        = var.sms_monthly_spend_limit_usd
@@ -2191,6 +2197,7 @@ module "silent_failures" {
     gift_cards = module.gift_cards.function_name
   }
   checkout_function_name     = module.payment_intent_fn.function_name
+  gift_cards_function_name   = module.gift_cards.function_name
   notification_function_name = module.notification_fn.function_name
   # Every function with STRIPE_SECRET_ARN whose code uses the application's
   # shared/stripe_client. Not platform-tenants: Booqy Console has its own client.
@@ -2224,6 +2231,9 @@ module "lambda_releases" {
   source          = "./orchestration/lambda-releases"
   environment     = var.env
   alert_topic_arn = module.alerts.topic_arn
+
+  # Throttled by its own small reservation, so it must not roll releases back
+  throttle_excluded_function = module.site_translate.function_name
 
   # prod: 10% of traffic for 5 minutes, then 100%, rolled back automatically
   # if the function's error alarm or the shared throttle alarm fires.

@@ -9,7 +9,8 @@ finds the restaurant from the trusted viewer host and rejects unknown hosts.
   `ttl`, no PITR, no deletion protection: a cache keyed by a hash of the
   protected source, shared by all sites), Lambda `site-translate` (arm64,
   512 MB, 28 s, reserved concurrency 10, alias `live`), log group (30 days),
-  alarms: Errors, `TranslatedChars` (Booqy/SiteTranslate, no dimensions) over
+  alarms: Errors, Throttles >= 20 per 5 minutes in 2 of 3 periods (left out of
+  the shared `lambda-throttles` alarm), `TranslatedChars` (Booqy/SiteTranslate, no dimensions) over
   80% of the daily share of the 30-day platform budget on 2 of 3 days,
   `BudgetLimited` >= 1 (restaurant or platform budget; the per-IP one only
   counts `IpBudgetLimited`, not alarmed), and `TranslateErrors` >= 10 and at

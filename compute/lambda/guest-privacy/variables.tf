@@ -61,3 +61,17 @@ variable "catering_requests_table_name" {
 variable "catering_history_table_name" {
   type = string
 }
+
+variable "catering_documents_bucket_name" {
+  type = string
+}
+
+variable "stripe_secret_arn" {
+  description = "ARN of the platform Stripe key secret (Connect): an erasure deletes the guest's Stripe Customer"
+  type        = string
+}
+
+variable "stripe_api_version" {
+  description = "Stripe-Version header"
+  type        = string
+}
