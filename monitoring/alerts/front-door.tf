@@ -55,7 +55,7 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx_rate" {
   }
 }
 
-# One booking or order route failing is far below 5% of all requests, so the
+# One sign-in, booking or order route failing is far below 5% of all requests, so the
 # rate above misses it. Counted from the API's access log.
 resource "aws_cloudwatch_log_metric_filter" "critical_route_5xx" {
   name           = "${local.prefix}critical-route-5xx"
@@ -72,7 +72,7 @@ resource "aws_cloudwatch_log_metric_filter" "critical_route_5xx" {
 
 resource "aws_cloudwatch_metric_alarm" "critical_route_5xx" {
   alarm_name        = "${local.prefix}critical-route-5xx"
-  alarm_description = "Booking or ordering answered 5xx at least twice per 5 minutes, for 10 of the last 15 minutes: guests cannot book or order, or staff cannot see it. Run the saved Logs Insights query '${aws_cloudwatch_query_definition.errors_by_route.name}' to see which route, then check that function's log. After a release, roll it back (docs/RELEASES.md)."
+  alarm_description = "Sign-in, booking or ordering answered 5xx at least twice per 5 minutes, for 10 of the last 15 minutes: staff cannot sign in, guests cannot book or order, or staff cannot see it. Run the saved Logs Insights query '${aws_cloudwatch_query_definition.errors_by_route.name}' to see which route, then check that function's log. After a release, roll it back (docs/RELEASES.md)."
   namespace         = "Booqy/${var.environment}"
   metric_name       = "CriticalRoute5xx"
 

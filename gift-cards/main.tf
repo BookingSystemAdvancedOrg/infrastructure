@@ -2,7 +2,7 @@
 # Stripe only, redeemed online, booked in Bokföring (multi-purpose voucher:
 # NEEDS ACCOUNTANT REVIEW). Application: functions/gift-cards (public E1-E3,
 # JWT E4-E11, hooks stripe.event, checkout.giftcard, accounting.events,
-# privacy.*, tenant.purge, the nightly expiry), shared/features/gift_cards.
+# privacy.*, tenant.purge, the nightly expiry and debit sweep), shared/features/gift_cards.
 #
 # All access is on the NEW role. The callers' invoke grants on
 # gift-cards:live (stripe-webhook, payment-intent, webhook-payment-intent,
@@ -31,6 +31,13 @@ locals {
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
       Resource = [aws_secretsmanager_secret.pepper.arn, var.stripe_secret_arn]
+    },
+    {
+      # The nightly job: a debit whose order never came through goes back on the card.
+      Sid      = "ReadOrderOfADebit"
+      Effect   = "Allow"
+      Action   = ["dynamodb:GetItem"]
+      Resource = var.order_table_arn
     },
     {
       Sid      = "CountCheckoutAttempts"
@@ -109,7 +116,8 @@ resource "aws_dynamodb_table" "this" {
     }
   }
 
-  # Sparse: active cards by expiry day, and finished cards by contact clean-up day.
+  # Sparse: active cards by expiry day, finished cards by contact clean-up day, and orders' debits
+  # by day until the nightly job has seen what became of the order.
   global_secondary_index {
     name            = "byExpiry"
     projection_type = "KEYS_ONLY"
@@ -247,6 +255,7 @@ resource "aws_lambda_function" "fn" {
       LOCATION_TABLE_NAME         = var.location_table_name
       LOCATION_ID_INDEX_NAME      = var.location_id_index_name
       USER_TABLE_NAME             = var.user_table_name
+      ORDER_TABLE_NAME            = var.order_table_name
       GIFT_CARD_PEPPER_SECRET_ARN = aws_secretsmanager_secret.pepper.arn
       STRIPE_SECRET_ARN           = var.stripe_secret_arn
       STRIPE_API_VERSION          = var.stripe_api_version

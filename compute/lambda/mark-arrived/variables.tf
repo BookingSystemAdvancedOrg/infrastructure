@@ -81,3 +81,15 @@ variable "short_link_base" {
   type        = string
   sensitive   = false
 }
+
+variable "finance_table_name" {
+  description = "Name of the finance DynamoDB table (this month's SMS count)"
+  type        = string
+  sensitive   = false
+}
+
+variable "sms_parts_per_month" {
+  description = "notification's SMS_PLATFORM_PARTS_PER_MONTH: SMS parts all restaurants may send per month, \"\" = no cap"
+  type        = string
+  sensitive   = false
+}

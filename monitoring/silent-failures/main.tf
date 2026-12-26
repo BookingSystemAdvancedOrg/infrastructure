@@ -245,8 +245,24 @@ resource "aws_cloudwatch_metric_alarm" "paid_order_problem" {
   depends_on = [aws_cloudwatch_log_metric_filter.paid_order_problem]
 }
 
-# The checkout took money from a gift card for an order that was never placed,
-# and giving it back failed. No job repeats it, so a person must act.
+# The checkout took money from a gift card for an order that was never placed.
+# The gift-cards nightly job gives it back; it logs GIFT_CARD_DEBIT_STUCK only
+# for a debit it can't settle, so a person must act.
+resource "aws_cloudwatch_log_metric_filter" "gift_card_debit_stuck" {
+  name           = "${var.gift_cards_function_name}-debit-stuck"
+  log_group_name = "/aws/lambda/${var.gift_cards_function_name}"
+  pattern        = "GIFT_CARD_DEBIT_STUCK"
+
+  metric_transformation {
+    name          = "GiftCardReverseFailed"
+    namespace     = "Booqy/${var.environment}"
+    value         = "1"
+    default_value = "0"
+  }
+}
+
+# Same metric: the application released before the nightly job logged this at
+# the checkout, with nothing to repeat it. Newer code never logs the term.
 resource "aws_cloudwatch_log_metric_filter" "gift_card_reverse_failed" {
   name           = "${var.checkout_function_name}-gift-card-reverse-failed"
   log_group_name = "/aws/lambda/${var.checkout_function_name}"
@@ -262,7 +278,7 @@ resource "aws_cloudwatch_log_metric_filter" "gift_card_reverse_failed" {
 
 resource "aws_cloudwatch_metric_alarm" "gift_card_reverse_failed" {
   alarm_name        = "${var.environment == "prod" ? "" : "${var.environment}-"}gift-card-reverse-failed"
-  alarm_description = "A gift card may still be debited for an order that does not exist. Search the payment-intent logs for reverse_failed, take the orderId, and check the card's transactions for a redemption without a return."
+  alarm_description = "A gift card may still be debited for an order that does not exist. Search the gift-cards logs for GIFT_CARD_DEBIT_STUCK: txId is order-<orderId>. reason credit_failed: the nightly job could not give it back (the warning before it says why). order_pending: the order has waited for payment for a week. card_void: the card was refunded meanwhile, so the restaurant must pay the guest the redeemed part another way."
   namespace         = "Booqy/${var.environment}"
   metric_name       = "GiftCardReverseFailed"
 
@@ -279,7 +295,10 @@ resource "aws_cloudwatch_metric_alarm" "gift_card_reverse_failed" {
     Environment = var.environment
   }
 
-  depends_on = [aws_cloudwatch_log_metric_filter.gift_card_reverse_failed]
+  depends_on = [
+    aws_cloudwatch_log_metric_filter.gift_card_debit_stuck,
+    aws_cloudwatch_log_metric_filter.gift_card_reverse_failed,
+  ]
 }
 
 # --- Stripe refuses the platform key --------------------------------------------------------

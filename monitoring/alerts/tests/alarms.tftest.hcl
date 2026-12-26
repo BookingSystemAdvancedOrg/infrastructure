@@ -24,6 +24,7 @@ variables {
   admin_app_url               = "https://admin.example.se"
   smoke_test_host             = "anar.example.se"
   api_access_log_group_name   = "/aws/apigateway/dev-api"
+  finance_task_log_group_name = "/aws/lambda/dev-platform-tenants"
   critical_route_keys         = ["POST /order", "GET /locations/{locationId}/orders"]
   detailed_metric_route_keys  = ["POST /auth/login", "POST /order"]
 }
@@ -191,5 +192,28 @@ run "the_concurrency_alarm_follows_the_quota" {
       && aws_cloudwatch_metric_alarm.lambda_concurrency.evaluation_periods == 5
     )
     error_message = "The alarm must fire at 70% of the account's quota"
+  }
+}
+
+run "a_finance_run_that_never_finishes_alarms" {
+  command = plan
+
+  assert {
+    condition = { for k, f in aws_cloudwatch_log_metric_filter.finance_task_done : k => "${f.log_group_name} ${f.pattern}" } == {
+      invoice = "/aws/lambda/dev-platform-tenants \"financeTask\" \"invoice\" \"done\""
+      dunning = "/aws/lambda/dev-platform-tenants \"financeTask\" \"dunning\" \"done\""
+    }
+    error_message = "Each finished run must be counted from the function's log"
+  }
+
+  assert {
+    condition = alltrue([
+      for k, a in aws_cloudwatch_metric_alarm.finance_task_silent :
+      a.metric_name == aws_cloudwatch_log_metric_filter.finance_task_done[k].metric_transformation[0].name
+      && a.threshold == 1 && a.comparison_operator == "LessThanThreshold"
+      && a.period == 3600 && a.evaluation_periods == 27
+      && a.treat_missing_data == "breaching"
+    ]) && length(aws_cloudwatch_metric_alarm.finance_task_silent) == 2
+    error_message = "No finished invoice or dunning run in 27 hours must mail"
   }
 }

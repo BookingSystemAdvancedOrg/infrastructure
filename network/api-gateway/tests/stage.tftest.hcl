@@ -136,8 +136,9 @@ run "the_critical_routes_exist" {
     condition = toset(output.critical_route_keys) == toset([
       "POST /locations/{locationId}/reservations", "POST /locations/{locationId}/holds", "POST /order",
       "GET /locations/{locationId}/availability", "GET /locations/{locationId}/reservations", "GET /locations/{locationId}/orders",
+      "POST /auth/login", "POST /auth/refresh",
     ])
-    error_message = "Booking and ordering must be watched"
+    error_message = "Sign-in, booking and ordering must be watched"
   }
 }
 

@@ -28,7 +28,8 @@ topic. Success sends nothing. Values live in each repo's
 ### Lambda (application, booqy-console API)
 
 - **During the canary** nothing to do: the error alarm on the function's
-  live alias, or the account-wide `lambda-throttles` alarm, moves traffic back
+  live alias, or the account-wide `lambda-throttles` alarm (every function but
+  `site-translate`, which has its own), moves traffic back
   and emails "ROLLED BACK".
 - **After the release:** `Actions -> Redeploy a commit` in the repo, branch
   `main` (production) or `dev`, the SHA of the last green run. It rebuilds

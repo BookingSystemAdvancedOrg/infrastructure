@@ -240,6 +240,29 @@ resource "aws_cloudwatch_metric_alarm" "errors" {
   }
 }
 
+# Left out of the shared throttle alarm (orchestration/lambda-releases), which
+# rolls releases back: the small reservation throttles it on its own. Lasting
+# throttling only: a few guests switching language at once stays quiet.
+resource "aws_cloudwatch_metric_alarm" "throttles" {
+  alarm_name          = "${local.function_name}-throttles"
+  alarm_description   = "site-translate keeps being throttled by its reserved concurrency (at least 20 in 5 minutes, 2 of 3 periods): guests keep Swedish text. Raise reserved_concurrency if the traffic is real."
+  namespace           = "AWS/Lambda"
+  metric_name         = "Throttles"
+  dimensions          = { FunctionName = aws_lambda_function.fn.function_name }
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
+  threshold           = 20
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alert_topic_arn]
+
+  tags = {
+    Environment = var.environment
+  }
+}
+
 # The function emits these as CloudWatch EMF metrics with no dimensions
 # (namespace Booqy/SiteTranslate).
 resource "aws_cloudwatch_metric_alarm" "chars_high" {

@@ -50,6 +50,9 @@ resource "aws_lambda_function" "this" {
       # The card link SMS of a booking that grew past the card threshold.
       NOTIFICATION_FUNCTION_NAME = var.notification_function_arn
       SHORT_LINK_BASE            = var.short_link_base
+      # Whether an SMS to the guest could be sent this month (read only).
+      FINANCE_TABLE_NAME           = var.finance_table_name
+      SMS_PLATFORM_PARTS_PER_MONTH = var.sms_parts_per_month
     }, var.privacy_env) # booking retention (root privacy-consent.tf)
   }
 
