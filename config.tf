@@ -2675,6 +2675,8 @@ module "platform_domain" {
   dmarc_report_address                    = var.dmarc_report_address
   apex_mail_policy                        = var.apex_mail_policy
   apex_txt_records                        = var.apex_txt_records
+  apex_mx_records                         = var.apex_mx_records
+  apex_google_dkim                        = var.apex_google_dkim
   web_acl_arn                             = local.sites_web_acl_arn
   api_origin_domain                       = local.api_origin_domain
   waf_edge_secret                         = random_password.site_waf_edge.result

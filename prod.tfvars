@@ -166,7 +166,7 @@ smoke_test_host = "anar.booqy.se"
 data_retention_dry_run = true
 
 # DMARC aggregate reports (privacy-variables.tf). Empty until a mailbox exists:
-# the platform domain has no MX, so reports to it are lost.
+# reports to an address nobody reads are lost.
 dmarc_report_address = ""
 
 # Mail policy of the bare domain: "monitor" (DMARC p=none) or "locked" (DMARC
@@ -174,7 +174,15 @@ dmarc_report_address = ""
 apex_mail_policy = "monitor"
 
 # Every TXT value on booqy.se: Terraform writes the whole record.
-apex_txt_records = ["google-site-verification=q0Z4aTeyW0qj7U2Ki5kLmwGe7ogtJInIOxKWPpuc3Oo"]
+apex_txt_records = [
+  "google-site-verification=q0Z4aTeyW0qj7U2Ki5kLmwGe7ogtJInIOxKWPpuc3Oo",
+  "google-site-verification=lK9fVXIOYMZbZS9vjPrWB9JE9xsjC9f8k09xNOrcpBg", # Google Workspace
+  "v=spf1 include:_spf.google.com ~all",
+]
+
+# Staff mailboxes @booqy.se: Google Workspace. Its DKIM key goes in
+# apex_google_dkim once Google Admin has made it.
+apex_mx_records = ["1 smtp.google.com"]
 
 # Restaurant websites, one private repo site-<slug> per customer (sites.tf,
 # docs/CUSTOMER-SITE-RUNBOOK.md). Off until the "Booqy Sites" GitHub App's

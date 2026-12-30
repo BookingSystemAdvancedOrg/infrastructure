@@ -162,6 +162,18 @@ variable "apex_txt_records" {
   default     = []
 }
 
+variable "apex_mx_records" {
+  description = "MX values of the bare domain, \"<priority> <host>\" (staff mailboxes). Empty = the domain takes no mail."
+  type        = list(string)
+  default     = []
+}
+
+variable "apex_google_dkim" {
+  description = "Public DKIM value from Google Admin (\"v=DKIM1; k=rsa; p=...\") for google._domainkey.<domain>. Empty = no record."
+  type        = string
+  default     = ""
+}
+
 variable "menu_image_cache_function_arn" {
   description = "Viewer-response function for /menu-images/* (network/cloudfront/public)"
   type        = string
