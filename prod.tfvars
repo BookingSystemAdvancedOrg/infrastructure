@@ -176,6 +176,7 @@ apex_mail_policy = "monitor"
 # Every TXT value on booqy.se: Terraform writes the whole record.
 apex_txt_records = [
   "google-site-verification=q0Z4aTeyW0qj7U2Ki5kLmwGe7ogtJInIOxKWPpuc3Oo",
+  "google-site-verification=lK9fVXIOYMZbZS9vjPrWB9JE9xsjC9f8k09xNOrcpBg", # Google Workspace
   "v=spf1 include:_spf.google.com ~all",
 ]
 
