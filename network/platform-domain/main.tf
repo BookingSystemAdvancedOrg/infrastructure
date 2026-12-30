@@ -483,8 +483,8 @@ resource "aws_route53_record" "dmarc" {
 
 # --- Email: the bare domain -----------------------------------------------------
 #
-# Nothing sends as @<domain>; only mail.<domain> does, and it keeps its own
-# records above. The _dmarc record also stops the *.<domain> wildcard from
+# The apps send only as mail.<domain>, which keeps its own records above.
+# @<domain> is for staff mailboxes (apex_mx_records), or for nothing at all. The _dmarc record also stops the *.<domain> wildcard from
 # answering for that name. apex_mail_policy "locked" tells receivers to
 # refuse mail from @<domain> and from subdomains without their own DMARC.
 
@@ -518,4 +518,32 @@ resource "aws_route53_record" "apex_txt" {
   ttl             = 300
   records         = local.apex_txt
   allow_overwrite = true
+
+  lifecycle {
+    precondition {
+      condition     = !(local.apex_locked && length(var.apex_mx_records) > 0)
+      error_message = "apex_mail_policy locked refuses all mail from the bare domain, but apex_mx_records gives it mailboxes."
+    }
+  }
+}
+
+resource "aws_route53_record" "apex_mx" {
+  count = length(var.apex_mx_records) > 0 ? 1 : 0
+
+  zone_id = aws_route53_zone.platform.zone_id
+  name    = var.platform_domain
+  type    = "MX"
+  ttl     = 300
+  records = var.apex_mx_records
+}
+
+# A 2048-bit key is longer than one 255-character TXT string: split it.
+resource "aws_route53_record" "apex_google_dkim" {
+  count = var.apex_google_dkim == "" ? 0 : 1
+
+  zone_id = aws_route53_zone.platform.zone_id
+  name    = "google._domainkey.${var.platform_domain}"
+  type    = "TXT"
+  ttl     = 300
+  records = [join("\"\"", [for c in chunklist(split("", var.apex_google_dkim), 255) : join("", c)])]
 }

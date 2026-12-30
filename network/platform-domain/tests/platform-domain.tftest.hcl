@@ -86,6 +86,45 @@ run "a_zone_without_verifications_has_no_empty_record" {
   }
 }
 
+run "no_mailboxes_unless_asked" {
+  command = plan
+
+  assert {
+    condition     = length(aws_route53_record.apex_mx) == 0 && length(aws_route53_record.apex_google_dkim) == 0
+    error_message = "The bare domain takes no mail by default"
+  }
+}
+
+run "staff_mailboxes_at_google" {
+  command = plan
+
+  variables {
+    apex_mx_records  = ["1 smtp.google.com"]
+    apex_google_dkim = join("", [for i in range(300) : "a"])
+  }
+
+  assert {
+    condition     = aws_route53_record.apex_mx[0].name == "example.se" && aws_route53_record.apex_mx[0].records == toset(["1 smtp.google.com"])
+    error_message = "The MX record sits on the bare domain"
+  }
+
+  assert {
+    condition     = one([for r in aws_route53_record.apex_google_dkim[0].records : [for part in split("\"\"", r) : length(part)]]) == [255, 45]
+    error_message = "A long key is split into strings of at most 255 characters"
+  }
+}
+
+run "locked_and_mailboxes_do_not_mix" {
+  command = plan
+
+  variables {
+    apex_mail_policy = "locked"
+    apex_mx_records  = ["1 smtp.google.com"]
+  }
+
+  expect_failures = [aws_route53_record.apex_txt]
+}
+
 run "menu_pictures_on_tenant_sites_get_the_cache_function" {
   command = plan
 

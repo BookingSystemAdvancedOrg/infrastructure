@@ -65,9 +65,23 @@ variable "apex_txt_records" {
   default     = []
 }
 
+variable "apex_mx_records" {
+  type        = list(string)
+  description = "MX values of the bare platform domain, \"<priority> <host>\" (staff mailboxes). Empty = it takes no mail."
+  sensitive   = false
+  default     = []
+}
+
+variable "apex_google_dkim" {
+  type        = string
+  description = "Public DKIM value from Google Admin for google._domainkey on the bare platform domain. Empty = no record."
+  sensitive   = false
+  default     = ""
+}
+
 variable "dmarc_report_address" {
   type        = string
-  description = "Mailbox for DMARC aggregate reports (rua) for the platform domain and mail.<domain>. The mailbox must exist (the platform domain has no MX today). Empty = no reports."
+  description = "Mailbox for DMARC aggregate reports (rua) for the platform domain and mail.<domain>. The mailbox must exist. Empty = no reports."
   sensitive   = false
   default     = ""
 
