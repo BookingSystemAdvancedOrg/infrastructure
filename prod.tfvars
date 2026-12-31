@@ -180,9 +180,10 @@ apex_txt_records = [
   "v=spf1 include:_spf.google.com ~all",
 ]
 
-# Staff mailboxes @booqy.se: Google Workspace. Its DKIM key goes in
-# apex_google_dkim once Google Admin has made it.
-apex_mx_records = ["1 smtp.google.com"]
+# Staff mailboxes @booqy.se: Google Workspace, with the public DKIM key from
+# Google Admin (Gmail, Authenticate email).
+apex_mx_records  = ["1 smtp.google.com"]
+apex_google_dkim = "v=DKIM1; k=rsa; p=MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAv8dHkavhZjoR+uWpq8/RnvaIKVSc2TLeZ8iXLBEcX80fvayguPr9PZSr5IQHFBVoblBNYYLl7+c56yn9z755n7LxvZyixXVB4o2sa5gM4qVDDETlV1HDM9GmtxxmAfl1Tl7ngClPU7QsimytK4EbO8ldq1Jdm46235/xmFqI7ku0Nkq5vP628BQ5/SfdV4iqwuQGbtiHZ3rtQZ7OnyP6Mjoh0XK1fxGaypTaOzFuoPpvhj96cesojjhotlPEQpTw4IUYbKoYXHdslwwLGsP9WBvi58kFt3RfGS1huodo86VdBfL+5XUMG8Gt5kQQxhWb6eocAdNyZKi5Ou1C2GV6MwIDAQAB"
 
 # Restaurant websites, one private repo site-<slug> per customer (sites.tf,
 # docs/CUSTOMER-SITE-RUNBOOK.md). Off until the "Booqy Sites" GitHub App's
