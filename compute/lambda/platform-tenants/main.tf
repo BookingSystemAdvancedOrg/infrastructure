@@ -279,13 +279,13 @@ resource "aws_scheduler_schedule" "invoicing" {
   }
 }
 
-# AWS cost report to Google Drive: on the 5th of every month (owner
-# 2027-01-02) the function uploads last month's report PDF and AWS's own
-# invoices. From the 4th a month pulled that day is final ("ready",
-# READY_FROM_DAY in booqy-console cost_report.py), so the 5th is never an
-# estimate. The 6th and 7th only retry: they upload nothing unless the 5th
-# failed or AWS changed an invoice. A month missed altogether is caught up
-# the next month, or with Send now in Booqy Console.
+# AWS cost report to Google Drive: on the 10th of every month and on no
+# other day (owner 2027-01-02: AWS has most bills ready by about the seventh
+# accounting day). The function saves last month's PDF and AWS's invoice
+# PDFs only when every figure is verified against the issued invoices, else
+# it saves nothing and emails the operators; a person then presses Send now
+# in Booqy Console. The retry policy below only covers a delivery that never
+# reached the function, within the same hour.
 # Swedish time, after finance-rollup (04:30 UTC, at most 15 minutes, so done
 # by 06:45 in summer). Dev runs half an hour after prod: both upload into the
 # same Drive folders and must never create one at the same time. The existing
@@ -293,7 +293,7 @@ resource "aws_scheduler_schedule" "invoicing" {
 resource "aws_scheduler_schedule" "cost_report_upload" {
   name                         = "${local.function_name}-cost-report-upload"
   group_name                   = "default"
-  schedule_expression          = var.environment == "prod" ? "cron(15 7 5-7 * ? *)" : "cron(45 7 5-7 * ? *)"
+  schedule_expression          = var.environment == "prod" ? "cron(15 7 10 * ? *)" : "cron(45 7 10 * ? *)"
   schedule_expression_timezone = "Europe/Stockholm"
 
   flexible_time_window {
@@ -318,7 +318,7 @@ resource "aws_scheduler_schedule" "cost_report_upload" {
 # answer errors themselves and do not count here.
 resource "aws_cloudwatch_metric_alarm" "errors" {
   alarm_name          = "${local.function_name}-errors"
-  alarm_description   = "platform-tenants failed (invoicing, dunning, the cost report upload or an API request crashed or timed out). Check its logs; a missed invoicing run is caught up by the next daily run or Run invoicing in Booqy Console, a missed upload by the run of the 6th or 7th, the next month or Send now."
+  alarm_description   = "platform-tenants failed (invoicing, dunning, the cost report upload or an API request crashed or timed out). Check its logs; a missed invoicing run is caught up by the next daily run or Run invoicing in Booqy Console, a missed cost report upload by Send now or the run on the 10th of next month."
   namespace           = "AWS/Lambda"
   metric_name         = "Errors"
   dimensions          = { FunctionName = aws_lambda_function.this.function_name }

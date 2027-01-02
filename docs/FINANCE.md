@@ -154,7 +154,7 @@ the price: no SMS revenue).
 | finance-rollup | `compute/lambda/finance-rollup`, role `security/iam/finance-rollup`, code `application/functions/finance-rollup` | `finance_rollup_schedule` (04:30 UTC). Also `{"from","to"}` from Booqy Console's **Rebuild** (max 92 days, yesterday at the latest) and self-continuation near its timeout |
 | invoicing | platform-tenants `{"financeTask": "invoice"}`, same role | `billing_invoicing_schedule` (daily 05:30 UTC): on the 1st one invoice per customer for that month in advance, on a start day the rest of the month (pro rata; nothing for Free), card charges, the closing invoice of the switch from arrears. Also by hand: **Run invoicing** on the Payments view (`POST /platform/finance/invoicing`, `dryRun` for the preview) and **Invoice now** on a customer's Billing tab (`POST .../billing/invoice`) |
 | dunning | platform-tenants `{"financeTask": "dunning"}`, role `security/iam/scheduler-invoke-platform-tenants` | `billing_dunning_schedule` (05:00 UTC): reminders to the restaurant and the operators, the operators' overdue list (prod, when new or weekly), fees, interest, the billing customer's details, try-out conversion after `billing_trial_months`, offboarding of ended agreements once their final invoice exists |
-| cost report upload | platform-tenants `{"financeTask": "costReportUpload"}`, same role | the 5th of every month, Europe/Stockholm: 07:15 prod, 07:45 dev (after finance-rollup): uploads last month's final AWS cost report PDF and AWS's invoices to Google Drive (5 April documents March). The 6th and 7th only retry a failed upload or a changed invoice, and a missed month is caught up the next month |
+| cost report upload | platform-tenants `{"financeTask": "costReportUpload"}`, same role | the 10th of every month and no other day, Europe/Stockholm: 07:15 prod, 07:45 dev (after finance-rollup): saves last month's AWS cost report PDF and AWS's invoices to Google Drive (10 April documents March), only when every invoice is issued, charged in SEK and together equal to Cost Explorer's total for the organisation (booqy-invoice-reader: `invoicing:ListInvoiceSummaries`, `ce:GetCostAndUsage`). Otherwise nothing is saved and the operators are emailed: press Send now |
 | webhook | platform-stripe-webhook `/billing` | on every Stripe event |
 | Stripe import | Booqy Console, Finance page, **Import from Stripe** (`POST /platform/finance/stripe-sync`) | by hand: re-reads every customer's invoices (missed webhooks) |
 
@@ -174,7 +174,8 @@ Finance page.
   `booqy-invoice-reader` (`aws_invoice_role_arn`).
 - `booqy-invoice-reader` (management account, `aws-accounts` repo):
   trusts only dev's `dev-finance-rollup-role` and prod's
-  `finance-rollup-role`, may only `invoicing:ListInvoiceSummaries`.
+  `finance-rollup-role`, may only `invoicing:ListInvoiceSummaries`, `invoicing:GetInvoicePDF` and
+  `ce:GetCostAndUsage` (the completeness check of the cost report).
   (`security/iam/aws-invoice-reader` here stays as an unused module,
   count 0.)
 - `scheduler-invoke-finance-rollup`, `scheduler-invoke-platform-tenants`
