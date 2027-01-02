@@ -279,9 +279,13 @@ resource "aws_scheduler_schedule" "invoicing" {
   }
 }
 
-# AWS cost report to Google Drive: daily, the function uploads last month's
-# report PDF when there is a state (preliminary, then ready) it has not
-# uploaded yet, and catches up a missed month; most days it does nothing.
+# AWS cost report to Google Drive: on the 5th of every month (owner
+# 2027-01-02) the function uploads last month's report PDF and AWS's own
+# invoices. From the 4th a month pulled that day is final ("ready",
+# READY_FROM_DAY in booqy-console cost_report.py), so the 5th is never an
+# estimate. The 6th and 7th only retry: they upload nothing unless the 5th
+# failed or AWS changed an invoice. A month missed altogether is caught up
+# the next month, or with Send now in Booqy Console.
 # Swedish time, after finance-rollup (04:30 UTC, at most 15 minutes, so done
 # by 06:45 in summer). Dev runs half an hour after prod: both upload into the
 # same Drive folders and must never create one at the same time. The existing
@@ -289,7 +293,7 @@ resource "aws_scheduler_schedule" "invoicing" {
 resource "aws_scheduler_schedule" "cost_report_upload" {
   name                         = "${local.function_name}-cost-report-upload"
   group_name                   = "default"
-  schedule_expression          = var.environment == "prod" ? "cron(15 7 * * ? *)" : "cron(45 7 * * ? *)"
+  schedule_expression          = var.environment == "prod" ? "cron(15 7 5-7 * ? *)" : "cron(45 7 5-7 * ? *)"
   schedule_expression_timezone = "Europe/Stockholm"
 
   flexible_time_window {
@@ -314,7 +318,7 @@ resource "aws_scheduler_schedule" "cost_report_upload" {
 # answer errors themselves and do not count here.
 resource "aws_cloudwatch_metric_alarm" "errors" {
   alarm_name          = "${local.function_name}-errors"
-  alarm_description   = "platform-tenants failed (invoicing, dunning, the cost report upload or an API request crashed or timed out). Check its logs; a missed invoicing run is caught up by the next daily run or Run invoicing in Booqy Console, a missed upload by the next daily run or Send now."
+  alarm_description   = "platform-tenants failed (invoicing, dunning, the cost report upload or an API request crashed or timed out). Check its logs; a missed invoicing run is caught up by the next daily run or Run invoicing in Booqy Console, a missed upload by the run of the 6th or 7th, the next month or Send now."
   namespace           = "AWS/Lambda"
   metric_name         = "Errors"
   dimensions          = { FunctionName = aws_lambda_function.this.function_name }
